@@ -1,0 +1,13 @@
+Atlas
+
+Acá va el código de la aplicación web del gimnasio de levantamiento libre.
+Cada carpeta dice qué archivos van adentro. El informe y los diagramas no se suben a este repositorio.
+
+sql
+    Scripts para crear la base MySQL y las tablas.
+
+public
+    Páginas HTML que abre el navegador, con la presentación y los scripts de la página.
+
+server.js
+    Va en esta misma carpeta. Publica las páginas y se conecta con MySQL.
