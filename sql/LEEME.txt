@@ -1,0 +1,4 @@
+Scripts de la base MySQL.
+
+El primer script crea las tablas y carga el primer administrador.
+Cuando una tabla cambie, se agrega un script nuevo. No se borra el anterior.

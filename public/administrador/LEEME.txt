@@ -1,0 +1,3 @@
+Páginas del administrador.
+
+Alta de personas, cobros, pagos, resultado del mes, estado de los practicantes y estado de los entrenadores.
