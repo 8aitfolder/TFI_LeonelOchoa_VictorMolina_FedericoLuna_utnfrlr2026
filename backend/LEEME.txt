@@ -1,0 +1,4 @@
+Lo que corre en la computadora.
+
+server.js va en esta carpeta. Publica las páginas del frontend, recibe los formularios y se conecta con MySQL.
+sql guarda los scripts que crean las tablas.
