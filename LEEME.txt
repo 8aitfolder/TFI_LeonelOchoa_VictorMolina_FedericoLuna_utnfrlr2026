@@ -1,13 +1,11 @@
 Atlas
 
 Acá va el código de la aplicación web del gimnasio de levantamiento libre.
-Cada carpeta dice qué archivos van adentro. El informe y los diagramas no se suben a este repositorio.
+El informe y los diagramas no se suben a este repositorio.
 
-sql
-    Scripts para crear la base MySQL y las tablas.
+frontend
+    Lo que abre el navegador: páginas HTML, presentación y scripts de la página.
 
-public
-    Páginas HTML que abre el navegador, con la presentación y los scripts de la página.
-
-server.js
-    Va en esta misma carpeta. Publica las páginas y se conecta con MySQL.
+backend
+    Lo que corre en la computadora: publica las páginas, recibe los formularios y habla con MySQL.
+    Los scripts de la base también van ahí.
