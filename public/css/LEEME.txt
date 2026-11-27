@@ -1,0 +1,5 @@
+Presentación de las páginas.
+
+Un mismo criterio visual para los tres menús.
+Por debajo de unos 700 px, el menú, las fichas y las listas pasan a una sola columna.
+Los campos y los botones ocupan el ancho de la pantalla. No hay desplazamiento horizontal.

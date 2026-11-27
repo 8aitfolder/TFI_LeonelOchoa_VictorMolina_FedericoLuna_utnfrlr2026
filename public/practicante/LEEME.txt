@@ -1,0 +1,3 @@
+Páginas del practicante.
+
+Rutina asignada, pedido de día y horario, y consulta al entrenador.

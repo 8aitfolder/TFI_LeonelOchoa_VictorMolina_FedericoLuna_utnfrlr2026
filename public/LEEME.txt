@@ -1,0 +1,5 @@
+Páginas que ve el navegador.
+
+ingreso.html va en esta carpeta. Pide usuario, contraseña y correo.
+Las páginas de cada rol van en su carpeta: administrador, entrenador y practicante.
+css guarda la presentación. js guarda los scripts que corren en el navegador.
