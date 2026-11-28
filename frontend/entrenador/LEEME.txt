@@ -1,3 +1,13 @@
 Páginas del entrenador.
 
 Ejercicios, rutinas, asignación a practicantes, agenda, cupos, solicitudes y consultas.
+
+menu.html abre esas pantallas. Cada una tiene el rol arriba y un camino para salir.
+ejercicios.html guarda nombre y detalle.
+rutina.html crea la rutina y, en la misma pantalla, agrega ejercicios con orden, series y repeticiones.
+asignacion.html elige rutina y practicante.
+agenda.html guarda día, hora, cupo y tipo.
+solicitudes.html lista los pedidos, con lugar para aceptar o rechazar.
+consultas.html lista la pregunta y deja la respuesta en la misma fila.
+
+Los formularios todavía no guardan: el programa que los recibe no está armado. La presentación la pone el CSS común, que todavía no está.

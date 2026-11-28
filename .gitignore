@@ -1,7 +1,10 @@
 node_modules/
+DESARROLLO/
 .cursor/
 *.pdf
 *.docx
 *.xlsx
 bitacora.txt
+informe_de_cambios.txt
+documentos/
 Propuesta_Atlas_editable.html

@@ -1,4 +1,6 @@
 Scripts de la base MySQL.
 
-El primer script crea las tablas y carga el primer administrador.
+crear_tablas.sql crea las tablas y carga el primer administrador.
 Cuando una tabla cambie, se agrega un script nuevo. No se borra el anterior.
+
+El primer administrador entra con el correo admin@atlas.local y la contraseña atlas2026.

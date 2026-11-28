@@ -1,0 +1,13 @@
+{
+  "name": "atlas",
+  "private": true,
+  "description": "Publica las páginas del gimnasio de levantamiento libre.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "mysql2": "^3.24.6"
+  }
+}
