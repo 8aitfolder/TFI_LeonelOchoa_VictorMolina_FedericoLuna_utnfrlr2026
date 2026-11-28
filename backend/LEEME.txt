@@ -2,3 +2,7 @@ Lo que corre en la computadora.
 
 server.js va en esta carpeta. Publica las páginas del frontend, recibe los formularios y se conecta con MySQL.
 sql guarda los scripts que crean las tablas.
+
+Se arranca desde esta carpeta con npm start. Las páginas quedan en http://localhost:3000. La raíz abre el ingreso cuando ese archivo existe; mientras no está, abre el menú del entrenador.
+
+El programa ya lee los formularios y consulta la base atlas. En esta máquina MySQL entra como root y sin contraseña. El formulario de ejercicios todavía no guarda la fila: al enviarlo, el programa repite los campos y cuenta las personas de USUARIO. La sesión sigue vacía hasta el ingreso.

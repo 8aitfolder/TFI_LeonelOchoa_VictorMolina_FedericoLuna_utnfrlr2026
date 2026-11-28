@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda — Entrenador</title>
+</head>
+<body>
+  <header>
+    <p>Entrenador</p>
+    <a href="../ingreso.html">Salir</a>
+  </header>
+
+  <nav>
+    <a href="menu.html">Menú</a>
+    <a href="ejercicios.html">Ejercicios</a>
+    <a href="rutina.html">Rutina</a>
+    <a href="asignacion.html">Asignación</a>
+    <a href="agenda.html">Agenda</a>
+    <a href="solicitudes.html">Solicitudes</a>
+    <a href="consultas.html">Consultas</a>
+  </nav>
+
+  <main>
+    <h1>Agenda</h1>
+
+    <!-- Guarda el turno del entrenador de la sesión. El día es el día de la semana. -->
+    <form method="post" action="/entrenador/agenda">
+      <p>
+        <label for="dia">Día</label>
+        <select id="dia" name="dia" required>
+          <option value="">Elegir día</option>
+          <option value="lunes">lunes</option>
+          <option value="martes">martes</option>
+          <option value="miercoles">miércoles</option>
+          <option value="jueves">jueves</option>
+          <option value="viernes">viernes</option>
+          <option value="sabado">sábado</option>
+          <option value="domingo">domingo</option>
+        </select>
+      </p>
+      <p>
+        <label for="hora">Hora</label>
+        <input id="hora" name="hora" type="time" required>
+      </p>
+      <p>
+        <label for="cupo">Cupo</label>
+        <input id="cupo" name="cupo" type="number" min="1" required>
+      </p>
+      <p>
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo" required>
+          <option value="">Elegir tipo</option>
+          <option value="libre">libre</option>
+          <option value="con entrenador">con entrenador</option>
+        </select>
+      </p>
+      <button type="submit">Guardar</button>
+    </form>
+
+    <!-- Cada turno muestra las aceptadas y los lugares que quedan. -->
+    <h2>Turnos</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Día</th>
+          <th>Hora</th>
+          <th>Cupo</th>
+          <th>Tipo</th>
+          <th>Aceptadas</th>
+          <th>Lugares</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+</body>
+</html>

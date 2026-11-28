@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rutina — Entrenador</title>
+</head>
+<body>
+  <header>
+    <p>Entrenador</p>
+    <a href="../ingreso.html">Salir</a>
+  </header>
+
+  <nav>
+    <a href="menu.html">Menú</a>
+    <a href="ejercicios.html">Ejercicios</a>
+    <a href="rutina.html">Rutina</a>
+    <a href="asignacion.html">Asignación</a>
+    <a href="agenda.html">Agenda</a>
+    <a href="solicitudes.html">Solicitudes</a>
+    <a href="consultas.html">Consultas</a>
+  </nav>
+
+  <main>
+    <h1>Rutina</h1>
+
+    <!-- Crea la rutina sin practicante. Alimentación y descanso quedan en la misma fila. -->
+    <form method="post" action="/entrenador/rutina">
+      <p>
+        <label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" type="text" maxlength="80" required>
+      </p>
+      <p>
+        <label for="alimentacion">Alimentación</label>
+        <input id="alimentacion" name="alimentacion" type="text" maxlength="255" required>
+      </p>
+      <p>
+        <label for="descanso_cuidado">Descanso y cuidado</label>
+        <input id="descanso_cuidado" name="descanso_cuidado" type="text" maxlength="255" required>
+      </p>
+      <button type="submit">Crear rutina</button>
+    </form>
+
+    <!-- Agrega un ejercicio a la rutina elegida, con orden, series y repeticiones. -->
+    <h2>Ejercicios de la rutina</h2>
+    <form method="post" action="/entrenador/rutina/ejercicio">
+      <p>
+        <label for="id_rutina">Rutina</label>
+        <select id="id_rutina" name="id_rutina" required>
+          <option value="">Elegir rutina</option>
+        </select>
+      </p>
+      <p>
+        <label for="id_ejercicio">Ejercicio</label>
+        <select id="id_ejercicio" name="id_ejercicio" required>
+          <option value="">Elegir ejercicio</option>
+        </select>
+      </p>
+      <p>
+        <label for="orden">Orden</label>
+        <input id="orden" name="orden" type="number" min="1" required>
+      </p>
+      <p>
+        <label for="series">Series</label>
+        <input id="series" name="series" type="number" min="1" required>
+      </p>
+      <p>
+        <label for="repeticiones">Repeticiones</label>
+        <input id="repeticiones" name="repeticiones" type="number" min="1" required>
+      </p>
+      <button type="submit">Agregar</button>
+    </form>
+
+    <!-- Muestra el orden. Cada fila trae subir, bajar y sacar cuando el programa la carga. -->
+    <table>
+      <thead>
+        <tr>
+          <th>Orden</th>
+          <th>Ejercicio</th>
+          <th>Series</th>
+          <th>Repeticiones</th>
+          <th>Mover o sacar</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+</body>
+</html>
