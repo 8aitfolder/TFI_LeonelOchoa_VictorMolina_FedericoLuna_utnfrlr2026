@@ -69,6 +69,15 @@ app.get('/administrador/cobro.html', async (req, res) => {
   }
 });
 
+// Abre las fichas con los datos de practicantes y entrenadores.
+app.get('/administrador/fichas.html', async (req, res) => {
+  try {
+    await paginaFichas(res);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
 app.use(express.static(paginas));
 
 // Abre el ingreso cuando el archivo ya existe. Mientras no está, abre el menú del entrenador.
@@ -176,6 +185,130 @@ function periodoMes(valor) {
     inicio: valor + '-01',
     fin: String(siguienteAnio) + '-' + String(siguienteMes).padStart(2, '0') + '-01'
   };
+}
+
+// Arma las fichas de practicantes y entrenadores.
+async function paginaFichas(res) {
+  let pagina = fs.readFileSync(
+    path.join(paginas, 'administrador', 'fichas.html'),
+    'utf8'
+  );
+
+  const [practicantes] = await base.query(`
+    SELECT
+      p.id_practicante,
+      u.nombre,
+      p.estado,
+      EXISTS (
+        SELECT 1
+        FROM MOVIMIENTO m
+        WHERE m.id_practicante = p.id_practicante
+          AND m.tipo = 'cobro'
+          AND m.fecha >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+          AND m.fecha < DATE_ADD(
+            DATE_FORMAT(CURDATE(), '%Y-%m-01'),
+            INTERVAL 1 MONTH
+          )
+      ) AS cuota_al_dia
+    FROM PRACTICANTE p
+    JOIN USUARIO u ON u.id_usuario = p.id_usuario
+    ORDER BY u.nombre
+  `);
+
+  const [turnosAceptados] = await base.query(`
+    SELECT
+      s.id_practicante,
+      t.dia,
+      TIME_FORMAT(t.hora, '%H:%i') AS hora
+    FROM SOLICITUD s
+    JOIN TURNO t ON t.id_turno = s.id_turno
+    WHERE s.estado = 'aceptada'
+    ORDER BY t.dia, t.hora
+  `);
+
+  let filasPracticantes = '';
+
+  for (const fila of practicantes) {
+    const turnos = turnosAceptados
+      .filter(t => t.id_practicante === fila.id_practicante)
+      .map(t => texto(t.dia) + ' ' + texto(t.hora))
+      .join('<br>');
+
+    filasPracticantes +=
+      '<tr>' +
+        '<td>' + texto(fila.nombre) + '</td>' +
+        '<td>' + texto(fila.estado) + '</td>' +
+        '<td>' + (turnos || 'Sin turno aceptado') + '</td>' +
+        '<td>' + (fila.cuota_al_dia ? 'Sí' : 'No') + '</td>' +
+      '</tr>';
+  }
+
+  if (practicantes.length === 0) {
+    filasPracticantes =
+      '<tr><td colspan="4">No hay practicantes registrados.</td></tr>';
+  }
+
+  pagina = pagina.replace(
+    '<tbody id="lista-practicantes"></tbody>',
+    '<tbody id="lista-practicantes">' +
+      filasPracticantes +
+    '</tbody>'
+  );
+
+   const [entrenadores] = await base.query(`
+    SELECT
+      e.id_entrenador,
+      u.nombre,
+      (
+        SELECT COUNT(*)
+        FROM PRACTICANTE p
+        WHERE p.id_entrenador = e.id_entrenador
+      ) AS cantidad_practicantes
+    FROM ENTRENADOR e
+    JOIN USUARIO u ON u.id_usuario = e.id_usuario
+    ORDER BY u.nombre
+  `);
+
+  const [horarios] = await base.query(`
+    SELECT
+      id_entrenador,
+      dia,
+      TIME_FORMAT(hora, '%H:%i') AS hora,
+      tipo
+    FROM TURNO
+    ORDER BY dia, hora
+  `);
+
+  let filasEntrenadores = '';
+
+  for (const fila of entrenadores) {
+    const turnos = horarios
+      .filter(t => t.id_entrenador === fila.id_entrenador)
+      .map(t => texto(t.dia) + ' ' + texto(t.hora) +
+        ' (' + texto(t.tipo) + ')')
+      .join('<br>');
+
+    filasEntrenadores +=
+      '<tr>' +
+        '<td>' + texto(fila.nombre) + '</td>' +
+        '<td>' + (turnos || 'Sin horarios') + '</td>' +
+        '<td>' + fila.cantidad_practicantes + '</td>' +
+      '</tr>';
+  }
+
+  if (entrenadores.length === 0) {
+    filasEntrenadores =
+      '<tr><td colspan="3">No hay entrenadores registrados.</td></tr>';
+  }
+
+  pagina = pagina.replace(
+    '<tbody id="lista-entrenadores"></tbody>',
+    '<tbody id="lista-entrenadores">' +
+      filasEntrenadores +
+    '</tbody>'
+  );
+
+  res.send(pagina);
 }
 
 // Arma el mes con la suma de cobros, la de pagos y la resta.
