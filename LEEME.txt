@@ -3,9 +3,12 @@ Atlas
 Acá va el código de la aplicación web del gimnasio de levantamiento libre.
 El informe y los diagramas no se suben a este repositorio.
 
-frontend
+El código está en la carpeta TFI-GITHUB.
+
+TFI-GITHUB/frontend
     Lo que abre el navegador: páginas HTML, presentación y scripts de la página.
 
-backend
+TFI-GITHUB/backend
     Lo que corre en la computadora: publica las páginas, recibe los formularios y habla con MySQL.
     Los scripts de la base también van ahí.
+    Se arranca desde esa carpeta con npm start.

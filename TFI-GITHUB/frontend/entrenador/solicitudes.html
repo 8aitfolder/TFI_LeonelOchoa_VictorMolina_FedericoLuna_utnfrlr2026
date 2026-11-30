@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/atlas.css">
+  <title>Solicitudes — Entrenador</title>
+</head>
+<body>
+  <!-- La barra muestra los íconos. El botón la ensancha y aparecen los nombres. -->
+  <input id="menu-panel" class="menu-control" type="checkbox">
+  <header>
+    <p>Entrenador</p>
+    <a href="/salir">Salir</a>
+  </header>
+
+  <aside class="barra">
+    <label class="extender" for="menu-panel"><span>Extender menú</span><svg class="ico-abrir" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M13 9l3 3-3 3"/></svg><svg class="ico-cerrar" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/></svg></label>
+  <nav>
+    <a href="menu.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg><span>Menú</span></a>
+    <a href="ejercicios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9v6M3.5 10.5v3M18 9v6M20.5 10.5v3M6 12h12"/></svg><span>Ejercicios</span></a>
+    <a href="rutina.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10"/><circle cx="5" cy="7" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17" r="1"/></svg><span>Rutina</span></a>
+    <a href="asignacion.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/><path d="M11 12h2"/></svg><span>Asignación</span></a>
+    <a href="agenda.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></svg><span>Agenda</span></a>
+    <a href="solicitudes.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H8l-3 3z"/></svg><span>Solicitudes</span></a>
+    <a href="consultas.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H8l-3 3z"/><path d="M8 10h8M8 13h5"/></svg><span>Consultas</span></a>
+  </nav>
+  </aside>
+
+  <main>
+    <h1>Solicitudes</h1>
+
+    <!-- Lista los pedidos. Cada fila trae aceptar y rechazar cuando el programa la carga. -->
+    <!-- Si el cupo está lleno, aceptar no cambia el estado y este aviso lo dice. -->
+    <p id="aviso-cupo"></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Practicante</th>
+          <th>Turno</th>
+          <th>Estado</th>
+          <th>Aceptar o rechazar</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+</body>
+</html>
