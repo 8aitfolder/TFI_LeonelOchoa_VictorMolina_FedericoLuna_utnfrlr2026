@@ -1,0 +1,381 @@
+/* Fondo gris claro, paneles blancos y un acento azul. No agrega datos: solo presenta lo que la página ya muestra. */
+
+:root {
+  --texto: #1c2434;
+  --suave: #8b95a8;
+  --acento: #3d6df2;
+  --acento-activo: #2f5ad4;
+  --papel: rgba(255, 255, 255, 0.92);
+  --borde: rgba(230, 235, 244, 0.95);
+  --linea: rgba(28, 36, 52, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  overflow-x: hidden;
+  background: #f3f5fa;
+}
+
+/* El fondo es un gris claro con manchas azul muy suave, detrás de los paneles. */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: -18%;
+  background:
+    radial-gradient(circle at 12% 18%, #d9e4ff 0%, transparent 28%),
+    radial-gradient(circle at 86% 12%, #e7eeff 0%, transparent 26%),
+    radial-gradient(circle at 72% 86%, #c9d6fb 0%, transparent 30%),
+    radial-gradient(circle at 10% 88%, #f7f9fd 0%, transparent 32%),
+    linear-gradient(160deg, #f7f8fc, #e8eefb 42%, #f4f6fb);
+  filter: blur(22px);
+}
+
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  min-height: 100vh;
+  padding: 2.75rem 1.25rem 4rem;
+  background: transparent;
+  color: var(--texto);
+  font-family: "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+header,
+main {
+  background: var(--papel);
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  box-shadow: 0 16px 40px rgba(32, 48, 96, 0.08);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+  padding: 0.85rem 1.2rem;
+}
+
+header p {
+  margin: 0;
+  color: var(--suave);
+  font-size: 0.92rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+header a {
+  color: var(--acento-activo);
+  text-decoration: none;
+}
+
+header a:hover {
+  text-decoration: underline;
+}
+
+/* La barra queda fija. Cerrada muestra íconos. El control la ensancha y aparecen los nombres. */
+.menu-control {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+body:has(.barra) {
+  max-width: none;
+  margin: 0;
+  padding: 1.75rem 1.25rem 3rem 5.5rem;
+}
+
+body:has(.barra) header,
+body:has(.barra) main {
+  max-width: 40rem;
+}
+
+body:has(.menu-control:checked) {
+  padding-left: 15rem;
+}
+
+.barra {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 4.5rem;
+  padding: 0.75rem 0.45rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #23262e;
+  color: #e7ebf3;
+}
+
+.menu-control:checked ~ .barra {
+  width: 14rem;
+}
+
+.barra svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.extender {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: 0 auto 0.35rem;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.extender:hover,
+.barra a:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.extender span,
+.barra .ico-cerrar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.menu-control:checked ~ .barra .ico-abrir {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.menu-control:checked ~ .barra .ico-cerrar {
+  position: static;
+  width: 1.4rem;
+  height: 1.4rem;
+  clip: auto;
+}
+
+.barra nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.barra a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 2.6rem;
+  padding: 0.35rem;
+  border-radius: 12px;
+  color: #e7ebf3;
+  text-decoration: none;
+}
+
+.menu-control:checked ~ .barra a {
+  justify-content: flex-start;
+  padding-left: 0.7rem;
+}
+
+.barra a span {
+  display: none;
+  font-size: 16px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.menu-control:checked ~ .barra a span {
+  display: inline;
+}
+
+.barra a[aria-current="page"] {
+  background: rgba(61, 109, 242, 0.4);
+  color: #ffffff;
+}
+
+main {
+  padding: 1.7rem 1.4rem 1.9rem;
+}
+
+h1,
+h2 {
+  font-family: "Palatino Linotype", Palatino, Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  margin: 0 0 1.4rem;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+h1::after {
+  content: "";
+  display: block;
+  width: 3.4rem;
+  height: 3px;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--acento), transparent);
+}
+
+h2 {
+  margin: 1.8rem 0 0.7rem;
+  font-size: 1.25rem;
+  color: var(--suave);
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--suave);
+}
+
+input,
+select,
+button {
+  font: inherit;
+  font-size: 16px;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #e6ebf4;
+  border-radius: 14px;
+  background: #f7f9fc;
+  color: var(--texto);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid rgba(61, 109, 242, 0.45);
+  outline-offset: 1px;
+}
+
+button {
+  margin-top: 0.35rem;
+  padding: 0.72rem 1.3rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--acento);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(47, 90, 212, 0.22);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--acento-activo);
+}
+
+table {
+  width: 100%;
+  margin-top: 0.4rem;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.75rem 0.25rem;
+  border-bottom: 1px solid var(--linea);
+  text-align: left;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+th {
+  color: var(--suave);
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#sin-rutina {
+  color: var(--suave);
+}
+
+/* Por debajo de 700 px la barra sigue en íconos. Al extenderse tapa un tramo, no empuja la página. */
+@media (max-width: 700px) {
+  body:has(.barra),
+  body:has(.menu-control:checked) {
+    padding: 1.15rem 0.85rem 2.5rem 4.6rem;
+  }
+
+  .barra {
+    width: 3.9rem;
+  }
+
+  header {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  header p,
+  th,
+  .barra a span {
+    font-size: 16px;
+  }
+
+  input:not(.menu-control),
+  select,
+  button {
+    width: 100%;
+  }
+
+  table,
+  thead,
+  tbody,
+  tr,
+  th,
+  td {
+    display: block;
+    width: 100%;
+  }
+
+  th {
+    padding-bottom: 0.15rem;
+  }
+
+  td {
+    padding-top: 0.15rem;
+  }
+}

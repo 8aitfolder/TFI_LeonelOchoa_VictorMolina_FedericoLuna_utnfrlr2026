@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="css/atlas.css">
+  <title>Ingreso — gimnasio de levantamiento libre</title>
+</head>
+<body>
+  <main>
+  <!-- Pide usuario, contraseña y correo. Si no coinciden, el aviso queda en esta misma página. -->
+  <h1>gimnasio de levantamiento libre</h1>
+  <form method="post" action="/ingreso">
+    <p>
+      <label for="usuario">Usuario</label>
+      <input id="usuario" name="usuario" type="text" maxlength="80" required>
+    </p>
+    <p>
+      <label for="contrasena">Contraseña</label>
+      <input id="contrasena" name="contrasena" type="password" maxlength="80" required>
+    </p>
+    <p>
+      <label for="correo">Correo</label>
+      <input id="correo" name="correo" type="email" maxlength="120" required>
+    </p>
+    <button type="submit">Entrar</button>
+  </form>
+  <p id="aviso"></p>
+  </main>
+</body>
+</html>
