@@ -123,6 +123,25 @@ app.get('/practicante/rutina.html', async (req, res) => {
   }
 });
 
+// Abre las consultas del practicante de la sesión.
+app.get('/practicante/consulta.html', async (req, res) => {
+  try {
+    const avisos = {
+      enviada: 'La consulta quedó guardada.',
+      invalida: 'La pregunta debe contener entre 1 y 255 caracteres.',
+      sin_entrenador: 'No se encontró un entrenador asignado.'
+    };
+
+    const aviso = Object.hasOwn(avisos, req.query.aviso)
+      ? avisos[req.query.aviso]
+      : '';
+
+    await paginaConsultaPracticante(req, res, aviso);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
 app.use(express.static(paginas));
 
 // Abre el ingreso cuando el archivo ya existe. Mientras no está, abre el menú del entrenador.
@@ -1153,6 +1172,99 @@ async function paginaRutinaPracticante(req, res) {
 
   res.send(pagina);
 }
+
+// Muestra las preguntas y respuestas del practicante de la sesión.
+async function paginaConsultaPracticante(req, res, aviso) {
+  let pagina = fs.readFileSync(
+    path.join(paginas, 'practicante', 'consulta.html'),
+    'utf8'
+  );
+
+  // Lee únicamente las consultas del practicante que inició sesión.
+  const [consultas] = await base.query(`
+    SELECT
+      c.id_consulta,
+      c.pregunta,
+      c.respuesta
+    FROM CONSULTA c
+    JOIN PRACTICANTE p ON p.id_practicante = c.id_practicante
+    WHERE p.id_usuario = ?
+    ORDER BY c.id_consulta DESC
+  `, [req.session.id_usuario]);
+
+  let filas = '';
+
+  // Muestra cada pregunta junto con su respuesta, si existe.
+  for (const consulta of consultas) {
+    const respuesta = consulta.respuesta
+      ? texto(consulta.respuesta)
+      : 'Pendiente de respuesta';
+
+    filas +=
+      '<tr>' +
+        '<td>' + texto(consulta.pregunta) + '</td>' +
+        '<td>' + respuesta + '</td>' +
+      '</tr>';
+  }
+
+  if (consultas.length === 0) {
+    filas = '<tr><td colspan="2">No hay consultas realizadas.</td></tr>';
+  }
+
+  pagina = pagina.replace(
+    '<tbody id="lista-consultas"></tbody>',
+    () => '<tbody id="lista-consultas">' + filas + '</tbody>'
+  );
+
+  res.send(pagina.replace(
+    '<p id="aviso"></p>',
+    () => '<p id="aviso">' + texto(aviso) + '</p>'
+  ));
+}
+
+// Guarda una pregunta del practicante para su entrenador asignado.
+app.post('/practicante/consulta', async (req, res) => {
+  const pregunta = String(req.body.pregunta || '').trim();
+  const destino = '/practicante/consulta.html?aviso=';
+
+  // Valida la longitud de la pregunta.
+  if (pregunta === '' || pregunta.length > 255) {
+    res.redirect(303, destino + 'invalida');
+    return;
+  }
+
+  try {
+    // Obtiene el practicante y su entrenador mediante la sesión.
+    const [practicantes] = await base.query(
+      'SELECT id_practicante, id_entrenador FROM PRACTICANTE WHERE id_usuario = ?',
+      [req.session.id_usuario]
+    );
+
+    if (practicantes.length === 0) {
+      res.redirect(303, destino + 'sin_entrenador');
+      return;
+    }
+
+    const practicante = practicantes[0];
+
+    // Guarda la pregunta sin respuesta inicial.
+    await base.query(
+      'INSERT INTO CONSULTA (id_practicante, id_entrenador, pregunta, respuesta) VALUES (?, ?, ?, NULL)',
+      [
+        practicante.id_practicante,
+        practicante.id_entrenador,
+        pregunta
+      ]
+    );
+
+    res.redirect(303, destino + 'enviada');
+
+  } catch (error) {
+    res.status(500).send(
+      '<p>No se pudo guardar. ' + texto(error.message) + '</p>'
+    );
+  }
+});
 
 app.listen(puerto, () => {
   console.log('Atlas publica las páginas en http://localhost:' + puerto);
