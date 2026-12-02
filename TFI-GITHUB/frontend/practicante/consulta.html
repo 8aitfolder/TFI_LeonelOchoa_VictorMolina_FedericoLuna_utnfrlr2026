@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="../css/atlas.css">
+  <link rel="stylesheet" href="/css/atlas.css">
   <title>Consulta — Practicante</title>
 </head>
 <body>
@@ -17,15 +17,16 @@
   <aside class="barra">
     <label class="extender" for="menu-panel"><span>Extender menú</span><svg class="ico-abrir" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M13 9l3 3-3 3"/></svg><svg class="ico-cerrar" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/></svg></label>
   <nav>
-    <a href="menu.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg><span>Menú</span></a>
-    <a href="rutina.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10"/><circle cx="5" cy="7" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17" r="1"/></svg><span>Rutina</span></a>
-    <a href="horarios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v5l3 2"/></svg><span>Horarios</span></a>
-    <a href="consulta.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H8l-3 3z"/><path d="M8 10h8"/></svg><span>Consulta</span></a>
+    <a href="/practicante/menu.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg><span>Menú</span></a>
+    <a href="/practicante/rutina.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10"/><circle cx="5" cy="7" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17" r="1"/></svg><span>Rutina</span></a>
+    <a href="/practicante/horarios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v5l3 2"/></svg><span>Horarios</span></a>
+    <a href="/practicante/consulta.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H8l-3 3z"/><path d="M8 10h8"/></svg><span>Consulta</span></a>
   </nav>
   </aside>
 
   <main>
     <h1>Consulta</h1>
+    <p id="aviso"></p>
 
     <!-- Envía la pregunta al entrenador. La respuesta, si existe, queda al lado. -->
     <form method="post" action="/practicante/consulta">
@@ -44,7 +45,7 @@
           <th>Respuesta</th>
         </tr>
       </thead>
-      <tbody></tbody>
+      <tbody id="lista-consultas"></tbody>
     </table>
   </main>
 </body>
