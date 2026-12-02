@@ -767,6 +767,7 @@ async function paginaRutina(req, res, aviso) {
   }
   let contenidoRutinas = '';
 
+  // Arma una tabla por rutina, con subir, bajar y sacar.
 for (const rutina of rutinas) {
   const ejerciciosRutina = orden.filter(
     fila => fila.id_rutina === rutina.id_rutina
@@ -1164,6 +1165,7 @@ async function paginaHorariosPracticante(req, res, aviso) {
     'utf8'
   );
 
+  // Lee los turnos del entrenador a cargo. Los lugares son el cupo menos las aceptadas.
   const [turnos] = await base.query(`
     SELECT
       t.id_turno,
@@ -1215,6 +1217,7 @@ async function paginaHorariosPracticante(req, res, aviso) {
     filasTurnos = '<tr><td colspan="5">No hay turnos disponibles.</td></tr>';
   }
 
+  // Lee los pedidos de esta sesión, del más nuevo al más viejo.
   const [pedidos] = await base.query(`
     SELECT
       t.dia,
@@ -1291,6 +1294,7 @@ app.post('/practicante/horarios', async (req, res) => {
       return;
     }
 
+    // Una pendiente o una aceptada no se vuelve a pedir. Una rechazada sí.
     const [existentes] = await base.query(`
       SELECT id_solicitud
       FROM SOLICITUD
