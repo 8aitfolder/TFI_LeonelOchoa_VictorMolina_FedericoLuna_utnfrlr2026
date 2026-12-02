@@ -777,8 +777,9 @@ async function paginaRutina(req, res, aviso) {
     'SELECT id_rutina, nombre FROM RUTINA WHERE id_entrenador = ? ORDER BY nombre',
     [idEntrenador]
   );
+  // Lista los de este entrenador y los de la lista común, que no tienen entrenador.
   const [ejercicios] = await base.query(
-    'SELECT id_ejercicio, nombre FROM EJERCICIO WHERE id_entrenador = ? ORDER BY nombre',
+    'SELECT id_ejercicio, nombre FROM EJERCICIO WHERE id_entrenador = ? OR id_entrenador IS NULL ORDER BY nombre',
     [idEntrenador]
   );
   const [orden] = await base.query(
@@ -928,7 +929,7 @@ app.post('/entrenador/rutina/ejercicio', async (req, res) => {
       [idRutina, idEntrenador]
     );
     const [ejercicio] = await base.query(
-      'SELECT id_ejercicio FROM EJERCICIO WHERE id_ejercicio = ? AND id_entrenador = ?',
+      'SELECT id_ejercicio FROM EJERCICIO WHERE id_ejercicio = ? AND (id_entrenador = ? OR id_entrenador IS NULL)',
       [idEjercicio, idEntrenador]
     );
     if (rutina.length === 0 || ejercicio.length === 0) {
