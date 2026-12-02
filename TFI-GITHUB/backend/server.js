@@ -133,6 +133,15 @@ app.get('/practicante/horarios.html', async (req, res) => {
   }
 });
 
+// Abre las rutinas asignadas al practicante de la sesión.
+app.get('/practicante/rutina.html', async (req, res) => {
+  try {
+    await paginaRutinaPracticante(req, res);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
 app.use(express.static(paginas));
 
 // Abre el ingreso cuando el archivo ya existe. Mientras no está, abre el menú del entrenador.
@@ -1229,6 +1238,100 @@ app.post('/practicante/horarios', async (req, res) => {
     );
   }
 });
+// Muestra las rutinas asignadas al practicante de la sesión.
+async function paginaRutinaPracticante(req, res) {
+  let pagina = fs.readFileSync(
+    path.join(paginas, 'practicante', 'rutina.html'),
+    'utf8'
+  );
+
+  // Lee las rutinas asignadas a la persona que entró.
+  const [rutinas] = await base.query(`
+    SELECT
+      r.id_rutina,
+      r.nombre,
+      r.alimentacion,
+      r.descanso_cuidado
+    FROM ASIGNACION a
+    JOIN RUTINA r ON r.id_rutina = a.id_rutina
+    JOIN PRACTICANTE p ON p.id_practicante = a.id_practicante
+    WHERE p.id_usuario = ?
+    ORDER BY r.nombre, r.id_rutina
+  `, [req.session.id_usuario]);
+
+  // Sin asignación, deja el aviso que ya está en la página.
+  if (rutinas.length === 0) {
+    res.send(pagina);
+    return;
+  }
+
+  // Lee los ejercicios de esas rutinas, en el orden guardado.
+  const [ejercicios] = await base.query(`
+    SELECT
+      re.id_rutina,
+      re.orden,
+      e.nombre AS ejercicio,
+      re.series,
+      re.repeticiones
+    FROM ASIGNACION a
+    JOIN PRACTICANTE p ON p.id_practicante = a.id_practicante
+    JOIN RUTINA_EJERCICIO re ON re.id_rutina = a.id_rutina
+    JOIN EJERCICIO e ON e.id_ejercicio = re.id_ejercicio
+    WHERE p.id_usuario = ?
+    ORDER BY re.id_rutina, re.orden, re.id_ejercicio
+  `, [req.session.id_usuario]);
+
+  // Arma una tabla por rutina. Debajo quedan la alimentación y el descanso.
+  let contenido = '';
+
+  for (const rutina of rutinas) {
+    const ejerciciosRutina = ejercicios.filter(
+      e => e.id_rutina === rutina.id_rutina
+    );
+
+    let filas = '';
+
+    for (const ejercicio of ejerciciosRutina) {
+      filas +=
+        '<tr>' +
+          '<td>' + ejercicio.orden + '</td>' +
+          '<td>' + texto(ejercicio.ejercicio) + '</td>' +
+          '<td>' + ejercicio.series + '</td>' +
+          '<td>' + ejercicio.repeticiones + '</td>' +
+        '</tr>';
+    }
+
+    if (ejerciciosRutina.length === 0) {
+      filas = '<tr><td colspan="4">No hay ejercicios en esta rutina.</td></tr>';
+    }
+
+    contenido +=
+      '<section>' +
+        '<h2>' + texto(rutina.nombre) + '</h2>' +
+        '<table>' +
+          '<thead>' +
+            '<tr>' +
+              '<th>Orden</th>' +
+              '<th>Ejercicio</th>' +
+              '<th>Series</th>' +
+              '<th>Repeticiones</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' + filas + '</tbody>' +
+        '</table>' +
+        '<p>Alimentación: ' + texto(rutina.alimentacion) + '</p>' +
+        '<p>Descanso y cuidado: ' + texto(rutina.descanso_cuidado) + '</p>' +
+      '</section>';
+  }
+
+  // Saca el aviso vacío y deja las rutinas de esta sesión.
+  pagina = pagina.replace(
+    '<p id="sin-rutina">No hay una rutina asignada.</p>',
+    () => contenido
+  );
+
+  res.send(pagina);
+}
 
 app.listen(puerto, () => {
   console.log('Atlas publica las páginas en http://localhost:' + puerto);
