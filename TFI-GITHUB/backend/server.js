@@ -78,6 +78,42 @@ app.get('/administrador/fichas.html', async (req, res) => {
   }
 });
 
+// Abre los ejercicios del entrenador de la sesión.
+app.get('/entrenador/ejercicios.html', async (req, res) => {
+  try {
+    await paginaEjercicios(req, res, '');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Abre las rutinas del entrenador de la sesión.
+app.get('/entrenador/rutina.html', async (req, res) => {
+  try {
+    await paginaRutina(req, res, '');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Abre la asignación con las rutinas y los practicantes de la sesión.
+app.get('/entrenador/asignacion.html', async (req, res) => {
+  try {
+    await paginaAsignacion(req, res, '');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Abre la agenda con los turnos del entrenador de la sesión.
+app.get('/entrenador/agenda.html', async (req, res) => {
+  try {
+    await paginaAgenda(req, res, '');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
 app.use(express.static(paginas));
 
 // Abre el ingreso cuando el archivo ya existe. Mientras no está, abre el menú del entrenador.
@@ -586,21 +622,431 @@ app.get('/administrador/mes', async (req, res) => {
   }
 });
 
-// Recibe nombre y detalle del formulario de ejercicios.
-// Pregunta cuántas filas hay en USUARIO para comprobar que la base responde.
+// Devuelve el entrenador de la sesión. Si no hay fila, devuelve null.
+async function entrenadorDeSesion(idUsuario) {
+  const [filas] = await base.query(
+    'SELECT id_entrenador FROM ENTRENADOR WHERE id_usuario = ?',
+    [idUsuario]
+  );
+  if (filas.length === 0) return null;
+  return filas[0].id_entrenador;
+}
+
+// Arma la página de ejercicios con la lista de este entrenador y el aviso.
+async function paginaEjercicios(req, res, aviso) {
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const [ejercicios] = await base.query(
+    'SELECT nombre, detalle FROM EJERCICIO WHERE id_entrenador = ? ORDER BY nombre',
+    [idEntrenador]
+  );
+  let filas = '';
+  for (const fila of ejercicios) {
+    filas += '<tr><td>' + texto(fila.nombre) + '</td><td>' + texto(fila.detalle) + '</td></tr>';
+  }
+  if (ejercicios.length === 0) {
+    filas = '<tr><td colspan="2">No hay ejercicios de este entrenador.</td></tr>';
+  }
+  let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'ejercicios.html'), 'utf8');
+  pagina = pagina.replace(
+    '<tbody id="lista-ejercicios"></tbody>',
+    '<tbody id="lista-ejercicios">' + filas + '</tbody>'
+  );
+  res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
+}
+
+// Guarda nombre y detalle en EJERCICIO, del entrenador de la sesión.
 app.post('/entrenador/ejercicios', async (req, res) => {
-  const nombre = req.body.nombre;
-  const detalle = req.body.detalle;
+  const nombre = String(req.body.nombre || '').trim();
+  const detalle = String(req.body.detalle || '').trim();
+  if (nombre === '' || nombre.length > 80 || detalle === '' || detalle.length > 255) {
+    await paginaEjercicios(req, res, 'Faltan nombre o detalle.');
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaEjercicios(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
   try {
-    const [filas] = await base.query('SELECT COUNT(*) AS cantidad FROM USUARIO');
-    const cantidad = filas[0].cantidad;
-    res.send(
-      '<p>Llegó el formulario. Nombre: ' + texto(nombre) + '. Detalle: ' + texto(detalle) + '.</p>' +
-      '<p>En USUARIO hay ' + cantidad + ' persona(s).</p>' +
-      '<p><a href="/entrenador/ejercicios.html">Volver</a></p>'
+    await base.query(
+      'INSERT INTO EJERCICIO (id_entrenador, nombre, detalle) VALUES (?, ?, ?)',
+      [idEntrenador, nombre, detalle]
     );
+    await paginaEjercicios(req, res, 'Quedó guardado.');
   } catch (error) {
-    res.status(500).send('<p>No se pudo leer la base. ' + error.message + '</p>');
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Arma la rutina con los desplegables, el orden y el aviso.
+async function paginaRutina(req, res, aviso) {
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const [rutinas] = await base.query(
+    'SELECT id_rutina, nombre FROM RUTINA WHERE id_entrenador = ? ORDER BY nombre',
+    [idEntrenador]
+  );
+  const [ejercicios] = await base.query(
+    'SELECT id_ejercicio, nombre FROM EJERCICIO WHERE id_entrenador = ? ORDER BY nombre',
+    [idEntrenador]
+  );
+  const [orden] = await base.query(
+    'SELECT re.id_rutina, re.id_ejercicio, re.orden, re.series, re.repeticiones, r.nombre AS rutina, e.nombre AS ejercicio ' +
+    'FROM RUTINA_EJERCICIO re ' +
+    'JOIN RUTINA r ON r.id_rutina = re.id_rutina ' +
+    'JOIN EJERCICIO e ON e.id_ejercicio = re.id_ejercicio ' +
+    'WHERE r.id_entrenador = ? ORDER BY r.nombre, re.orden',
+    [idEntrenador]
+  );
+  let opcionesRutina = '';
+  for (const fila of rutinas) {
+    opcionesRutina += '<option value="' + fila.id_rutina + '">' + texto(fila.nombre) + '</option>';
+  }
+  let opcionesEjercicio = '';
+  for (const fila of ejercicios) {
+    opcionesEjercicio += '<option value="' + fila.id_ejercicio + '">' + texto(fila.nombre) + '</option>';
+  }
+  let filas = '';
+  for (const fila of orden) {
+    const oculto =
+      '<input type="hidden" name="id_rutina" value="' + fila.id_rutina + '">' +
+      '<input type="hidden" name="id_ejercicio" value="' + fila.id_ejercicio + '">';
+    filas +=
+      '<tr>' +
+      '<td>' + fila.orden + '</td>' +
+      '<td>' + texto(fila.ejercicio) + ' (' + texto(fila.rutina) + ')</td>' +
+      '<td>' + fila.series + '</td>' +
+      '<td>' + fila.repeticiones + '</td>' +
+      '<td>' +
+      '<form method="post" action="/entrenador/rutina/ejercicio/subir">' + oculto + '<button type="submit">Subir</button></form>' +
+      '<form method="post" action="/entrenador/rutina/ejercicio/bajar">' + oculto + '<button type="submit">Bajar</button></form>' +
+      '<form method="post" action="/entrenador/rutina/ejercicio/sacar">' + oculto + '<button type="submit">Sacar</button></form>' +
+      '</td></tr>';
+  }
+  if (orden.length === 0) {
+    filas = '<tr><td colspan="5">No hay ejercicios en las rutinas.</td></tr>';
+  }
+  let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'rutina.html'), 'utf8');
+  pagina = pagina.replace(
+    '<option value="">Elegir rutina</option>',
+    '<option value="">Elegir rutina</option>' + opcionesRutina
+  );
+  pagina = pagina.replace(
+    '<option value="">Elegir ejercicio</option>',
+    '<option value="">Elegir ejercicio</option>' + opcionesEjercicio
+  );
+  pagina = pagina.replace('<tbody id="lista-orden"></tbody>', '<tbody id="lista-orden">' + filas + '</tbody>');
+  res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
+}
+
+// Crea la rutina sin practicante. Alimentación y descanso quedan en la misma fila.
+app.post('/entrenador/rutina', async (req, res) => {
+  const nombre = String(req.body.nombre || '').trim();
+  const alimentacion = String(req.body.alimentacion || '').trim();
+  const descanso = String(req.body.descanso_cuidado || '').trim();
+  if (nombre === '' || nombre.length > 80 || alimentacion === '' || alimentacion.length > 255 || descanso === '' || descanso.length > 255) {
+    await paginaRutina(req, res, 'Faltan nombre, alimentación o descanso.');
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaRutina(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  try {
+    await base.query(
+      'INSERT INTO RUTINA (id_entrenador, nombre, alimentacion, descanso_cuidado) VALUES (?, ?, ?, ?)',
+      [idEntrenador, nombre, alimentacion, descanso]
+    );
+    await paginaRutina(req, res, 'Quedó guardada.');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Agrega un ejercicio de este entrenador a una rutina suya.
+app.post('/entrenador/rutina/ejercicio', async (req, res) => {
+  const idRutina = Number(req.body.id_rutina);
+  const idEjercicio = Number(req.body.id_ejercicio);
+  const orden = Number(req.body.orden);
+  const series = Number(req.body.series);
+  const repeticiones = Number(req.body.repeticiones);
+  if (!Number.isInteger(idRutina) || idRutina <= 0 || !Number.isInteger(idEjercicio) || idEjercicio <= 0) {
+    await paginaRutina(req, res, 'Elegí una rutina y un ejercicio.');
+    return;
+  }
+  if (!Number.isInteger(orden) || orden < 1 || !Number.isInteger(series) || series < 1 || !Number.isInteger(repeticiones) || repeticiones < 1) {
+    await paginaRutina(req, res, 'Orden, series y repeticiones tienen que ser 1 o más.');
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaRutina(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  try {
+    const [rutina] = await base.query(
+      'SELECT id_rutina FROM RUTINA WHERE id_rutina = ? AND id_entrenador = ?',
+      [idRutina, idEntrenador]
+    );
+    const [ejercicio] = await base.query(
+      'SELECT id_ejercicio FROM EJERCICIO WHERE id_ejercicio = ? AND id_entrenador = ?',
+      [idEjercicio, idEntrenador]
+    );
+    if (rutina.length === 0 || ejercicio.length === 0) {
+      await paginaRutina(req, res, 'La rutina o el ejercicio no son de este entrenador.');
+      return;
+    }
+    const [ocupado] = await base.query(
+      'SELECT id_ejercicio FROM RUTINA_EJERCICIO WHERE id_rutina = ? AND orden = ?',
+      [idRutina, orden]
+    );
+    if (ocupado.length > 0) {
+      await paginaRutina(req, res, 'Ese orden ya está usado.');
+      return;
+    }
+    await base.query(
+      'INSERT INTO RUTINA_EJERCICIO (id_rutina, id_ejercicio, orden, series, repeticiones) VALUES (?, ?, ?, ?, ?)',
+      [idRutina, idEjercicio, orden, series, repeticiones]
+    );
+    await paginaRutina(req, res, 'Quedó agregado.');
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      await paginaRutina(req, res, 'Ese ejercicio ya está en la rutina.');
+      return;
+    }
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Cambia el orden con el ejercicio anterior o el siguiente de la misma rutina.
+async function moverEjercicio(req, res, sentido) {
+  const idRutina = Number(req.body.id_rutina);
+  const idEjercicio = Number(req.body.id_ejercicio);
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaRutina(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  const conexion = await base.getConnection();
+  try {
+    const [actual] = await conexion.query(
+      'SELECT re.orden FROM RUTINA_EJERCICIO re JOIN RUTINA r ON r.id_rutina = re.id_rutina ' +
+      'WHERE re.id_rutina = ? AND re.id_ejercicio = ? AND r.id_entrenador = ?',
+      [idRutina, idEjercicio, idEntrenador]
+    );
+    if (actual.length === 0) {
+      await paginaRutina(req, res, 'Ese ejercicio no está en la rutina.');
+      return;
+    }
+    const comparacion = sentido === 'subir' ? '<' : '>';
+    const direccion = sentido === 'subir' ? 'DESC' : 'ASC';
+    const [vecino] = await conexion.query(
+      'SELECT id_ejercicio, orden FROM RUTINA_EJERCICIO WHERE id_rutina = ? AND orden ' + comparacion + ' ? ORDER BY orden ' + direccion + ' LIMIT 1',
+      [idRutina, actual[0].orden]
+    );
+    if (vecino.length === 0) {
+      await paginaRutina(req, res, sentido === 'subir' ? 'Ya está primero.' : 'Ya está último.');
+      return;
+    }
+    await conexion.beginTransaction();
+    await conexion.query(
+      'UPDATE RUTINA_EJERCICIO SET orden = ? WHERE id_rutina = ? AND id_ejercicio = ?',
+      [vecino[0].orden, idRutina, idEjercicio]
+    );
+    await conexion.query(
+      'UPDATE RUTINA_EJERCICIO SET orden = ? WHERE id_rutina = ? AND id_ejercicio = ?',
+      [actual[0].orden, idRutina, vecino[0].id_ejercicio]
+    );
+    await conexion.commit();
+    await paginaRutina(req, res, 'Quedó movido.');
+  } catch (error) {
+    await conexion.rollback();
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  } finally {
+    conexion.release();
+  }
+}
+
+app.post('/entrenador/rutina/ejercicio/subir', async (req, res) => {
+  await moverEjercicio(req, res, 'subir');
+});
+
+app.post('/entrenador/rutina/ejercicio/bajar', async (req, res) => {
+  await moverEjercicio(req, res, 'bajar');
+});
+
+// Saca el ejercicio de la rutina. No borra el ejercicio ni la rutina.
+app.post('/entrenador/rutina/ejercicio/sacar', async (req, res) => {
+  const idRutina = Number(req.body.id_rutina);
+  const idEjercicio = Number(req.body.id_ejercicio);
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaRutina(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'DELETE re FROM RUTINA_EJERCICIO re JOIN RUTINA r ON r.id_rutina = re.id_rutina ' +
+      'WHERE re.id_rutina = ? AND re.id_ejercicio = ? AND r.id_entrenador = ?',
+      [idRutina, idEjercicio, idEntrenador]
+    );
+    if (resultado.affectedRows === 0) {
+      await paginaRutina(req, res, 'Ese ejercicio no está en la rutina.');
+      return;
+    }
+    await paginaRutina(req, res, 'Quedó afuera.');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Arma la asignación con los desplegables, la lista y el aviso.
+async function paginaAsignacion(req, res, aviso) {
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const [rutinas] = await base.query(
+    'SELECT id_rutina, nombre FROM RUTINA WHERE id_entrenador = ? ORDER BY nombre',
+    [idEntrenador]
+  );
+  const [practicantes] = await base.query(
+    'SELECT p.id_practicante, u.nombre FROM PRACTICANTE p ' +
+    'JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+    'WHERE p.id_entrenador = ? ORDER BY u.nombre',
+    [idEntrenador]
+  );
+  const [asignaciones] = await base.query(
+    'SELECT u.nombre AS practicante, r.nombre AS rutina FROM ASIGNACION a ' +
+    'JOIN RUTINA r ON r.id_rutina = a.id_rutina ' +
+    'JOIN PRACTICANTE p ON p.id_practicante = a.id_practicante ' +
+    'JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+    'WHERE r.id_entrenador = ? ORDER BY r.nombre, u.nombre',
+    [idEntrenador]
+  );
+  let opcionesRutina = '';
+  for (const fila of rutinas) {
+    opcionesRutina += '<option value="' + fila.id_rutina + '">' + texto(fila.nombre) + '</option>';
+  }
+  let opcionesPracticante = '';
+  for (const fila of practicantes) {
+    opcionesPracticante += '<option value="' + fila.id_practicante + '">' + texto(fila.nombre) + '</option>';
+  }
+  let filas = '';
+  for (const fila of asignaciones) {
+    filas += '<tr><td>' + texto(fila.practicante) + ' (' + texto(fila.rutina) + ')</td></tr>';
+  }
+  if (asignaciones.length === 0) {
+    filas = '<tr><td>No hay practicantes en las rutinas.</td></tr>';
+  }
+  let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'asignacion.html'), 'utf8');
+  pagina = pagina.replace(
+    '<option value="">Elegir rutina</option>',
+    '<option value="">Elegir rutina</option>' + opcionesRutina
+  );
+  pagina = pagina.replace(
+    '<option value="">Elegir practicante</option>',
+    '<option value="">Elegir practicante</option>' + opcionesPracticante
+  );
+  pagina = pagina.replace(
+    '<tbody id="lista-asignacion"></tbody>',
+    '<tbody id="lista-asignacion">' + filas + '</tbody>'
+  );
+  res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
+}
+
+// Asigna una rutina de este entrenador a un practicante a su cargo. No copia la rutina.
+app.post('/entrenador/asignacion', async (req, res) => {
+  const idRutina = Number(req.body.id_rutina);
+  const idPracticante = Number(req.body.id_practicante);
+  if (!Number.isInteger(idRutina) || idRutina <= 0 || !Number.isInteger(idPracticante) || idPracticante <= 0) {
+    await paginaAsignacion(req, res, 'Elegí una rutina y un practicante.');
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaAsignacion(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  try {
+    const [rutina] = await base.query(
+      'SELECT id_rutina FROM RUTINA WHERE id_rutina = ? AND id_entrenador = ?',
+      [idRutina, idEntrenador]
+    );
+    const [practicante] = await base.query(
+      'SELECT id_practicante FROM PRACTICANTE WHERE id_practicante = ? AND id_entrenador = ?',
+      [idPracticante, idEntrenador]
+    );
+    if (rutina.length === 0 || practicante.length === 0) {
+      await paginaAsignacion(req, res, 'La rutina o el practicante no son de este entrenador.');
+      return;
+    }
+    await base.query(
+      'INSERT INTO ASIGNACION (id_rutina, id_practicante) VALUES (?, ?)',
+      [idRutina, idPracticante]
+    );
+    await paginaAsignacion(req, res, 'Quedó asignada.');
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      await paginaAsignacion(req, res, 'Ese practicante ya tiene esta rutina.');
+      return;
+    }
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+
+// Arma la agenda con los turnos de este entrenador y el aviso.
+async function paginaAgenda(req, res, aviso) {
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const [turnos] = await base.query(
+    'SELECT t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.cupo, t.tipo, ' +
+    '(SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = t.id_turno AND s.estado = \'aceptada\') AS aceptadas ' +
+    'FROM TURNO t WHERE t.id_entrenador = ? ' +
+    'ORDER BY FIELD(t.dia, \'lunes\', \'martes\', \'miercoles\', \'jueves\', \'viernes\', \'sabado\', \'domingo\'), t.hora',
+    [idEntrenador]
+  );
+  let filas = '';
+  for (const fila of turnos) {
+    const lugares = fila.cupo - fila.aceptadas;
+    filas +=
+      '<tr><td>' + texto(fila.dia) + '</td>' +
+      '<td>' + texto(fila.hora) + '</td>' +
+      '<td>' + fila.cupo + '</td>' +
+      '<td>' + texto(fila.tipo) + '</td>' +
+      '<td>' + fila.aceptadas + '</td>' +
+      '<td>' + (lugares < 0 ? 0 : lugares) + '</td></tr>';
+  }
+  if (turnos.length === 0) {
+    filas = '<tr><td colspan="6">No hay turnos de este entrenador.</td></tr>';
+  }
+  let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'agenda.html'), 'utf8');
+  pagina = pagina.replace('<tbody id="lista-turnos"></tbody>', '<tbody id="lista-turnos">' + filas + '</tbody>');
+  res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
+}
+
+// Guarda el turno del entrenador de la sesión. No acepta ni rechaza pedidos.
+app.post('/entrenador/agenda', async (req, res) => {
+  const dia = String(req.body.dia || '');
+  const hora = String(req.body.hora || '');
+  const cupo = Number(req.body.cupo);
+  const tipo = String(req.body.tipo || '');
+  const horaValida = /^([01]\d|2[0-3]):[0-5]\d$/.test(hora);
+  if (!dias.includes(dia) || !horaValida || !Number.isInteger(cupo) || cupo < 1 || (tipo !== 'libre' && tipo !== 'con entrenador')) {
+    await paginaAgenda(req, res, 'Faltan día, hora, cupo o tipo.');
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaAgenda(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  try {
+    await base.query(
+      'INSERT INTO TURNO (id_entrenador, dia, hora, cupo, tipo) VALUES (?, ?, ?, ?, ?)',
+      [idEntrenador, dia, hora, cupo, tipo]
+    );
+    await paginaAgenda(req, res, 'Quedó guardado.');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
   }
 });
 
