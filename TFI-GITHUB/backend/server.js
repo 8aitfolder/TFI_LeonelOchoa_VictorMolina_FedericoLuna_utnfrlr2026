@@ -114,6 +114,25 @@ app.get('/entrenador/agenda.html', async (req, res) => {
   }
 });
 
+// Abre los horarios y pedidos del practicante de la sesión.
+app.get('/practicante/horarios.html', async (req, res) => {
+  try {
+    const avisos = {
+      solicitado: 'La solicitud quedó pendiente.',
+      duplicado: 'Ya tenés una solicitud pendiente o aceptada para este turno.',
+      invalido: 'El turno seleccionado no es válido.'
+    };
+
+    const aviso = Object.hasOwn(avisos, req.query.aviso)
+      ? avisos[req.query.aviso]
+      : '';
+
+    await paginaHorariosPracticante(req, res, aviso);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
 app.use(express.static(paginas));
 
 // Abre el ingreso cuando el archivo ya existe. Mientras no está, abre el menú del entrenador.
@@ -1047,6 +1066,167 @@ app.post('/entrenador/agenda', async (req, res) => {
     await paginaAgenda(req, res, 'Quedó guardado.');
   } catch (error) {
     res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Muestra los turnos y pedidos del practicante de la sesión.
+async function paginaHorariosPracticante(req, res, aviso) {
+  let pagina = fs.readFileSync(
+    path.join(paginas, 'practicante', 'horarios.html'),
+    'utf8'
+  );
+
+  const [turnos] = await base.query(`
+    SELECT
+      t.id_turno,
+      t.dia,
+      TIME_FORMAT(t.hora, '%H:%i') AS hora,
+      t.tipo,
+      GREATEST(t.cupo - (
+        SELECT COUNT(*)
+        FROM SOLICITUD s
+        WHERE s.id_turno = t.id_turno
+          AND s.estado = 'aceptada'
+      ), 0) AS lugares,
+      EXISTS (
+        SELECT 1
+        FROM SOLICITUD s
+        WHERE s.id_turno = t.id_turno
+          AND s.id_practicante = p.id_practicante
+          AND s.estado IN ('pendiente', 'aceptada')
+      ) AS solicitado
+    FROM TURNO t
+    JOIN PRACTICANTE p ON p.id_entrenador = t.id_entrenador
+    WHERE p.id_usuario = ?
+    ORDER BY FIELD(t.dia, 'lunes', 'martes', 'miercoles',
+      'jueves', 'viernes', 'sabado', 'domingo'), t.hora
+  `, [req.session.id_usuario]);
+
+  let filasTurnos = '';
+
+  for (const fila of turnos) {
+    const boton = fila.solicitado
+      ? 'Ya solicitado'
+      : '<form method="post" action="/practicante/horarios">' +
+          '<input type="hidden" name="id_turno" value="' +
+          fila.id_turno + '">' +
+          '<button type="submit">Pedir</button>' +
+        '</form>';
+
+    filasTurnos +=
+      '<tr>' +
+        '<td>' + texto(fila.dia) + '</td>' +
+        '<td>' + texto(fila.hora) + '</td>' +
+        '<td>' + texto(fila.tipo) + '</td>' +
+        '<td>' + fila.lugares + '</td>' +
+        '<td>' + boton + '</td>' +
+      '</tr>';
+  }
+
+  if (turnos.length === 0) {
+    filasTurnos = '<tr><td colspan="5">No hay turnos disponibles.</td></tr>';
+  }
+
+  const [pedidos] = await base.query(`
+    SELECT
+      t.dia,
+      TIME_FORMAT(t.hora, '%H:%i') AS hora,
+      s.estado
+    FROM SOLICITUD s
+    JOIN TURNO t ON t.id_turno = s.id_turno
+    JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante
+    WHERE p.id_usuario = ?
+    ORDER BY s.id_solicitud DESC
+  `, [req.session.id_usuario]);
+
+  let filasPedidos = '';
+
+  for (const fila of pedidos) {
+    filasPedidos +=
+      '<tr>' +
+        '<td>' + texto(fila.dia) + '</td>' +
+        '<td>' + texto(fila.hora) + '</td>' +
+        '<td>' + texto(fila.estado) + '</td>' +
+      '</tr>';
+  }
+
+  if (pedidos.length === 0) {
+    filasPedidos = '<tr><td colspan="3">No hay solicitudes realizadas.</td></tr>';
+  }
+
+  pagina = pagina.replace(
+    '<tbody id="lista-turnos"></tbody>',
+    () => '<tbody id="lista-turnos">' + filasTurnos + '</tbody>'
+  );
+
+  pagina = pagina.replace(
+    '<tbody id="lista-pedidos"></tbody>',
+    () => '<tbody id="lista-pedidos">' + filasPedidos + '</tbody>'
+  );
+
+  res.send(pagina.replace(
+    '<p id="aviso"></p>',
+    () => '<p id="aviso">' + texto(aviso) + '</p>'
+  ));
+}
+
+// Guarda una solicitud pendiente del practicante de la sesión.
+app.post('/practicante/horarios', async (req, res) => {
+  const idTurno = Number(req.body.id_turno);
+  const destino = '/practicante/horarios.html?aviso=';
+
+  if (!Number.isInteger(idTurno) || idTurno <= 0) {
+    res.redirect(303, destino + 'invalido');
+    return;
+  }
+
+  try {
+    const [practicantes] = await base.query(
+      'SELECT id_practicante, id_entrenador FROM PRACTICANTE WHERE id_usuario = ?',
+      [req.session.id_usuario]
+    );
+
+    if (practicantes.length === 0) {
+      res.redirect(303, destino + 'invalido');
+      return;
+    }
+
+    const practicante = practicantes[0];
+
+    const [turnos] = await base.query(
+      'SELECT id_turno FROM TURNO WHERE id_turno = ? AND id_entrenador = ?',
+      [idTurno, practicante.id_entrenador]
+    );
+
+    if (turnos.length === 0) {
+      res.redirect(303, destino + 'invalido');
+      return;
+    }
+
+    const [existentes] = await base.query(`
+      SELECT id_solicitud
+      FROM SOLICITUD
+      WHERE id_practicante = ?
+        AND id_turno = ?
+        AND estado IN ('pendiente', 'aceptada')
+    `, [practicante.id_practicante, idTurno]);
+
+    if (existentes.length > 0) {
+      res.redirect(303, destino + 'duplicado');
+      return;
+    }
+
+    await base.query(
+      'INSERT INTO SOLICITUD (id_practicante, id_turno, estado) VALUES (?, ?, ?)',
+      [practicante.id_practicante, idTurno, 'pendiente']
+    );
+
+    res.redirect(303, destino + 'solicitado');
+
+  } catch (error) {
+    res.status(500).send(
+      '<p>No se pudo guardar. ' + texto(error.message) + '</p>'
+    );
   }
 });
 
