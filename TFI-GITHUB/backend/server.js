@@ -90,7 +90,20 @@ app.get('/entrenador/ejercicios.html', async (req, res) => {
 // Abre las rutinas del entrenador de la sesión.
 app.get('/entrenador/rutina.html', async (req, res) => {
   try {
-    await paginaRutina(req, res, '');
+    const avisos = {
+     creada: 'Quedó guardada.',
+     agregado: 'Quedó agregado.',
+     movido: 'Quedó movido.',
+     eliminado: 'Quedó afuera.',
+     primero: 'Ya está primero.',
+     ultimo: 'Ya está último.'
+   };
+
+    const aviso = Object.hasOwn(avisos, req.query.aviso)
+      ? avisos[req.query.aviso]
+      : '';
+
+    await paginaRutina(req, res, aviso);
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
   }
@@ -705,26 +718,59 @@ async function paginaRutina(req, res, aviso) {
   for (const fila of ejercicios) {
     opcionesEjercicio += '<option value="' + fila.id_ejercicio + '">' + texto(fila.nombre) + '</option>';
   }
+  let contenidoRutinas = '';
+
+for (const rutina of rutinas) {
+  const ejerciciosRutina = orden.filter(
+    fila => fila.id_rutina === rutina.id_rutina
+  );
+
   let filas = '';
-  for (const fila of orden) {
+
+  for (const fila of ejerciciosRutina) {
     const oculto =
       '<input type="hidden" name="id_rutina" value="' + fila.id_rutina + '">' +
       '<input type="hidden" name="id_ejercicio" value="' + fila.id_ejercicio + '">';
+
     filas +=
       '<tr>' +
       '<td>' + fila.orden + '</td>' +
-      '<td>' + texto(fila.ejercicio) + ' (' + texto(fila.rutina) + ')</td>' +
+      '<td>' + texto(fila.ejercicio) + '</td>' +
       '<td>' + fila.series + '</td>' +
       '<td>' + fila.repeticiones + '</td>' +
       '<td>' +
-      '<form method="post" action="/entrenador/rutina/ejercicio/subir">' + oculto + '<button type="submit">Subir</button></form>' +
-      '<form method="post" action="/entrenador/rutina/ejercicio/bajar">' + oculto + '<button type="submit">Bajar</button></form>' +
-      '<form method="post" action="/entrenador/rutina/ejercicio/sacar">' + oculto + '<button type="submit">Sacar</button></form>' +
+      '<form method="post" action="/entrenador/rutina/ejercicio/subir">' +
+        oculto + '<button type="submit">Subir</button></form>' +
+      '<form method="post" action="/entrenador/rutina/ejercicio/bajar">' +
+        oculto + '<button type="submit">Bajar</button></form>' +
+      '<form method="post" action="/entrenador/rutina/ejercicio/sacar">' +
+        oculto + '<button type="submit">Sacar</button></form>' +
       '</td></tr>';
   }
-  if (orden.length === 0) {
-    filas = '<tr><td colspan="5">No hay ejercicios en las rutinas.</td></tr>';
+
+  if (ejerciciosRutina.length === 0) {
+    filas = '<tr><td colspan="5">No hay ejercicios en esta rutina.</td></tr>';
   }
+
+  contenidoRutinas +=
+    '<section style="margin-top: 32px;">' +
+      '<h2>' + texto(rutina.nombre) + '</h2>' +
+      '<table>' +
+        '<thead><tr>' +
+          '<th>Orden</th>' +
+          '<th>Ejercicio</th>' +
+          '<th>Series</th>' +
+          '<th>Repeticiones</th>' +
+          '<th>Mover o sacar</th>' +
+        '</tr></thead>' +
+        '<tbody>' + filas + '</tbody>' +
+      '</table>' +
+    '</section>';
+}
+
+if (rutinas.length === 0) {
+  contenidoRutinas = '<p>No hay rutinas creadas.</p>';
+}
   let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'rutina.html'), 'utf8');
   pagina = pagina.replace(
     '<option value="">Elegir rutina</option>',
@@ -734,7 +780,10 @@ async function paginaRutina(req, res, aviso) {
     '<option value="">Elegir ejercicio</option>',
     '<option value="">Elegir ejercicio</option>' + opcionesEjercicio
   );
-  pagina = pagina.replace('<tbody id="lista-orden"></tbody>', '<tbody id="lista-orden">' + filas + '</tbody>');
+  pagina = pagina.replace(
+  '<div id="lista-rutinas"></div>',
+  () => '<div id="lista-rutinas">' + contenidoRutinas + '</div>'
+  );
   res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
 }
 
@@ -753,11 +802,21 @@ app.post('/entrenador/rutina', async (req, res) => {
     return;
   }
   try {
+    const [existentes] = await base.query(
+      'SELECT id_rutina FROM RUTINA WHERE id_entrenador = ? AND nombre = ?',
+      [idEntrenador, nombre]
+    );
+
+    if (existentes.length > 0) {
+      await paginaRutina(req, res, 'Ya existe una rutina con ese nombre.');
+      return;
+    }
+
     await base.query(
       'INSERT INTO RUTINA (id_entrenador, nombre, alimentacion, descanso_cuidado) VALUES (?, ?, ?, ?)',
       [idEntrenador, nombre, alimentacion, descanso]
     );
-    await paginaRutina(req, res, 'Quedó guardada.');
+    res.redirect(303, '/entrenador/rutina.html?aviso=creada');
   } catch (error) {
     res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
   }
@@ -808,7 +867,7 @@ app.post('/entrenador/rutina/ejercicio', async (req, res) => {
       'INSERT INTO RUTINA_EJERCICIO (id_rutina, id_ejercicio, orden, series, repeticiones) VALUES (?, ?, ?, ?, ?)',
       [idRutina, idEjercicio, orden, series, repeticiones]
     );
-    await paginaRutina(req, res, 'Quedó agregado.');
+    res.redirect(303, '/entrenador/rutina.html?aviso=agregado');
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       await paginaRutina(req, res, 'Ese ejercicio ya está en la rutina.');
@@ -845,7 +904,8 @@ async function moverEjercicio(req, res, sentido) {
       [idRutina, actual[0].orden]
     );
     if (vecino.length === 0) {
-      await paginaRutina(req, res, sentido === 'subir' ? 'Ya está primero.' : 'Ya está último.');
+      const aviso = sentido === 'subir' ? 'primero' : 'ultimo';
+      res.redirect(303, '/entrenador/rutina.html?aviso=' + aviso);
       return;
     }
     await conexion.beginTransaction();
@@ -858,7 +918,7 @@ async function moverEjercicio(req, res, sentido) {
       [actual[0].orden, idRutina, vecino[0].id_ejercicio]
     );
     await conexion.commit();
-    await paginaRutina(req, res, 'Quedó movido.');
+    res.redirect(303, '/entrenador/rutina.html?aviso=movido');
   } catch (error) {
     await conexion.rollback();
     res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
@@ -894,7 +954,7 @@ app.post('/entrenador/rutina/ejercicio/sacar', async (req, res) => {
       await paginaRutina(req, res, 'Ese ejercicio no está en la rutina.');
       return;
     }
-    await paginaRutina(req, res, 'Quedó afuera.');
+    res.redirect(303, '/entrenador/rutina.html?aviso=eliminado');
   } catch (error) {
     res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
   }
