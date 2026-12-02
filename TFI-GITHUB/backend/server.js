@@ -1066,6 +1066,7 @@ async function paginaRutinaPracticante(req, res) {
     'utf8'
   );
 
+  // Lee las rutinas asignadas a la persona que entró.
   const [rutinas] = await base.query(`
     SELECT
       r.id_rutina,
@@ -1079,11 +1080,13 @@ async function paginaRutinaPracticante(req, res) {
     ORDER BY r.nombre, r.id_rutina
   `, [req.session.id_usuario]);
 
+  // Sin asignación, deja el aviso que ya está en la página.
   if (rutinas.length === 0) {
     res.send(pagina);
     return;
   }
 
+  // Lee los ejercicios de esas rutinas, en el orden guardado.
   const [ejercicios] = await base.query(`
     SELECT
       re.id_rutina,
@@ -1099,6 +1102,7 @@ async function paginaRutinaPracticante(req, res) {
     ORDER BY re.id_rutina, re.orden, re.id_ejercicio
   `, [req.session.id_usuario]);
 
+  // Arma una tabla por rutina. Debajo quedan la alimentación y el descanso.
   let contenido = '';
 
   for (const rutina of rutinas) {
@@ -1141,6 +1145,7 @@ async function paginaRutinaPracticante(req, res) {
       '</section>';
   }
 
+  // Saca el aviso vacío y deja las rutinas de esta sesión.
   pagina = pagina.replace(
     '<p id="sin-rutina">No hay una rutina asignada.</p>',
     () => contenido
