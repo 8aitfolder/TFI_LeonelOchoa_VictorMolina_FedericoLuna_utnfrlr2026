@@ -2,5 +2,6 @@ Scripts de la base MySQL.
 
 crear_tablas.sql crea las tablas y carga el primer administrador.
 Cuando una tabla cambie, se agrega un script nuevo. No se borra el anterior.
+ejercicios_comunes.sql deja el ejercicio sin entrenador obligatorio y carga la lista común. Cualquier entrenador puede sumarla a una rutina. Un ejercicio más de esa lista se agrega en el mismo script, sin entrenador. Volver a ejecutarlo no duplica los que ya están.
 
 El primer administrador entra con el correo admin@atlas.local y la contraseña atlas2026.
