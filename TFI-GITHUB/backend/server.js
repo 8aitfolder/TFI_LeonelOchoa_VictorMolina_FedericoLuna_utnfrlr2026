@@ -127,6 +127,38 @@ app.get('/entrenador/agenda.html', async (req, res) => {
   }
 });
 
+// Abre los pedidos de los turnos del entrenador de la sesión.
+app.get('/entrenador/solicitudes.html', async (req, res) => {
+  try {
+    const avisos = {
+      aceptada: 'Quedó aceptada.',
+      rechazada: 'Quedó rechazada.',
+      lleno: 'No hay lugar. El pedido no cambió.',
+      ya: 'Ese pedido ya estaba en ese estado.',
+      ajena: 'Ese pedido no es de este entrenador.'
+    };
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    await paginaSolicitudes(req, res, aviso);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Abre las preguntas dirigidas al entrenador de la sesión.
+app.get('/entrenador/consultas.html', async (req, res) => {
+  try {
+    const avisos = {
+      guardada: 'Quedó guardada.',
+      falta: 'Falta la respuesta.',
+      ajena: 'Esa consulta no es de este entrenador.'
+    };
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    await paginaConsultas(req, res, aviso);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
 // Abre los horarios y pedidos del practicante de la sesión.
 app.get('/practicante/horarios.html', async (req, res) => {
   try {
@@ -1506,6 +1538,184 @@ app.post('/practicante/consulta', async (req, res) => {
     res.status(500).send(
       '<p>No se pudo guardar. ' + texto(error.message) + '</p>'
     );
+  }
+});
+
+// Arma la lista de pedidos de este entrenador y el aviso de cupo.
+async function paginaSolicitudes(req, res, aviso) {
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const [pedidos] = await base.query(
+    'SELECT s.id_solicitud, s.estado, u.nombre, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora ' +
+    'FROM SOLICITUD s ' +
+    'JOIN TURNO t ON t.id_turno = s.id_turno ' +
+    'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+    'JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+    'WHERE t.id_entrenador = ? ' +
+    'ORDER BY FIELD(s.estado, \'pendiente\', \'aceptada\', \'rechazada\'), s.id_solicitud DESC',
+    [idEntrenador]
+  );
+  let filas = '';
+  for (const fila of pedidos) {
+    const oculto = '<input type="hidden" name="id_solicitud" value="' + fila.id_solicitud + '">';
+    filas +=
+      '<tr>' +
+      '<td>' + texto(fila.nombre) + '</td>' +
+      '<td>' + texto(fila.dia) + ' ' + texto(fila.hora) + '</td>' +
+      '<td>' + texto(fila.estado) + '</td>' +
+      '<td>' +
+      '<form method="post" action="/entrenador/solicitudes/aceptar">' + oculto + '<button type="submit">Aceptar</button></form>' +
+      '<form method="post" action="/entrenador/solicitudes/rechazar">' + oculto + '<button type="submit">Rechazar</button></form>' +
+      '</td></tr>';
+  }
+  if (pedidos.length === 0) {
+    filas = '<tr><td colspan="4">No hay pedidos.</td></tr>';
+  }
+  let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'solicitudes.html'), 'utf8');
+  pagina = pagina.replace('<tbody id="lista-solicitudes"></tbody>', '<tbody id="lista-solicitudes">' + filas + '</tbody>');
+  res.send(pagina.replace('<p id="aviso-cupo"></p>', '<p id="aviso-cupo">' + texto(aviso) + '</p>'));
+}
+
+// Pasa el pedido a aceptada si queda lugar. Si no, no cambia el estado.
+async function aceptarSolicitud(req, res) {
+  const idSolicitud = Number(req.body.id_solicitud);
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const destino = '/entrenador/solicitudes.html?aviso=';
+  if (idEntrenador === null || !Number.isInteger(idSolicitud) || idSolicitud <= 0) {
+    res.redirect(303, destino + 'ajena');
+    return;
+  }
+  const conexion = await base.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [fila] = await conexion.query(
+      'SELECT s.estado, s.id_turno, t.cupo FROM SOLICITUD s ' +
+      'JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'WHERE s.id_solicitud = ? AND t.id_entrenador = ? FOR UPDATE',
+      [idSolicitud, idEntrenador]
+    );
+    if (fila.length === 0) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'ajena');
+      return;
+    }
+    if (fila[0].estado === 'aceptada') {
+      await conexion.rollback();
+      res.redirect(303, destino + 'ya');
+      return;
+    }
+    const [cuenta] = await conexion.query(
+      'SELECT COUNT(*) AS aceptadas FROM SOLICITUD WHERE id_turno = ? AND estado = \'aceptada\' FOR UPDATE',
+      [fila[0].id_turno]
+    );
+    if (cuenta[0].aceptadas >= fila[0].cupo) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'lleno');
+      return;
+    }
+    await conexion.query(
+      'UPDATE SOLICITUD SET estado = \'aceptada\' WHERE id_solicitud = ?',
+      [idSolicitud]
+    );
+    await conexion.commit();
+    res.redirect(303, destino + 'aceptada');
+  } catch (error) {
+    await conexion.rollback();
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  } finally {
+    conexion.release();
+  }
+}
+
+app.post('/entrenador/solicitudes/aceptar', async (req, res) => {
+  await aceptarSolicitud(req, res);
+});
+
+// Pasa el pedido a rechazada. Si estaba aceptada, el lugar queda libre.
+app.post('/entrenador/solicitudes/rechazar', async (req, res) => {
+  const idSolicitud = Number(req.body.id_solicitud);
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const destino = '/entrenador/solicitudes.html?aviso=';
+  if (idEntrenador === null || !Number.isInteger(idSolicitud) || idSolicitud <= 0) {
+    res.redirect(303, destino + 'ajena');
+    return;
+  }
+  try {
+    const [fila] = await base.query(
+      'SELECT s.estado FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'WHERE s.id_solicitud = ? AND t.id_entrenador = ?',
+      [idSolicitud, idEntrenador]
+    );
+    if (fila.length === 0) {
+      res.redirect(303, destino + 'ajena');
+      return;
+    }
+    if (fila[0].estado === 'rechazada') {
+      res.redirect(303, destino + 'ya');
+      return;
+    }
+    await base.query(
+      'UPDATE SOLICITUD SET estado = \'rechazada\' WHERE id_solicitud = ?',
+      [idSolicitud]
+    );
+    res.redirect(303, destino + 'rechazada');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Arma las preguntas de este entrenador, con el campo de respuesta en cada fila.
+async function paginaConsultas(req, res, aviso) {
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const [consultas] = await base.query(
+    'SELECT id_consulta, pregunta, respuesta FROM CONSULTA WHERE id_entrenador = ? ORDER BY id_consulta DESC',
+    [idEntrenador]
+  );
+  let filas = '';
+  for (const fila of consultas) {
+    const valor = texto(fila.respuesta || '').replace(/"/g, '&quot;');
+    filas +=
+      '<tr>' +
+      '<td>' + texto(fila.pregunta) + '</td>' +
+      '<td><form method="post" action="/entrenador/consultas">' +
+      '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
+      '<input name="respuesta" maxlength="255" value="' + valor + '">' +
+      '<button type="submit">Guardar</button></form></td>' +
+      '</tr>';
+  }
+  if (consultas.length === 0) {
+    filas = '<tr><td colspan="2">No hay consultas.</td></tr>';
+  }
+  let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'consultas.html'), 'utf8');
+  pagina = pagina.replace('<tbody id="lista-consultas"></tbody>', '<tbody id="lista-consultas">' + filas + '</tbody>');
+  res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
+}
+
+// Guarda la respuesta en la misma fila de la pregunta.
+app.post('/entrenador/consultas', async (req, res) => {
+  const idConsulta = Number(req.body.id_consulta);
+  const respuesta = String(req.body.respuesta || '').trim();
+  const destino = '/entrenador/consultas.html?aviso=';
+  if (respuesta === '' || respuesta.length > 255) {
+    res.redirect(303, destino + 'falta');
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null || !Number.isInteger(idConsulta) || idConsulta <= 0) {
+    res.redirect(303, destino + 'ajena');
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'UPDATE CONSULTA SET respuesta = ? WHERE id_consulta = ? AND id_entrenador = ?',
+      [respuesta, idConsulta, idEntrenador]
+    );
+    if (resultado.affectedRows === 0) {
+      res.redirect(303, destino + 'ajena');
+      return;
+    }
+    res.redirect(303, destino + 'guardada');
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
   }
 });
 
