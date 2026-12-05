@@ -144,19 +144,10 @@ app.get('/entrenador/solicitudes.html', async (req, res) => {
   }
 });
 
-// Abre las preguntas dirigidas al entrenador de la sesión.
-app.get('/entrenador/consultas.html', async (req, res) => {
-  try {
-    const avisos = {
-      guardada: 'Quedó guardada.',
-      falta: 'Falta la respuesta.',
-      ajena: 'Esa consulta no es de este entrenador.'
-    };
-    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
-    await paginaConsultas(req, res, aviso);
-  } catch (error) {
-    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
-  }
+// La consulta se escribe en el inicio. Esta dirección vuelve ahí.
+app.get('/entrenador/consultas.html', (req, res) => {
+  const aviso = ['guardada', 'falta', 'ajena'].includes(String(req.query.aviso || '')) ? req.query.aviso : '';
+  res.redirect(303, '/entrenador/menu.html' + (aviso === '' ? '' : '?aviso=' + aviso));
 });
 
 // Abre los horarios y pedidos del practicante de la sesión.
@@ -187,20 +178,56 @@ app.get('/practicante/rutina.html', async (req, res) => {
   }
 });
 
-// Abre las consultas del practicante de la sesión.
-app.get('/practicante/consulta.html', async (req, res) => {
+// La pregunta se escribe en el inicio. Esta dirección vuelve ahí.
+app.get('/practicante/consulta.html', (req, res) => {
+  const aviso = ['enviada', 'invalida', 'sin_entrenador'].includes(String(req.query.aviso || '')) ? req.query.aviso : '';
+  res.redirect(303, '/practicante/menu.html' + (aviso === '' ? '' : '?aviso=' + aviso));
+});
+
+// Abre el inicio del administrador con la cuota, el mes, las clases y las consultas.
+app.get('/administrador/menu.html', async (req, res) => {
+  try {
+    const avisos = {
+      borrada: 'La consulta quedó borrada.',
+      ajena: 'Esa consulta no está.'
+    };
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    await paginaMenuAdministrador(res, aviso);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Abre el inicio del entrenador con las clases de hoy, los pedidos y las consultas.
+app.get('/entrenador/menu.html', async (req, res) => {
+  try {
+    const avisos = {
+      guardada: 'Quedó guardada.',
+      falta: 'Falta la respuesta.',
+      ajena: 'Esa consulta no es de este entrenador.',
+      borrada: 'La consulta quedó borrada.'
+    };
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    const pedido = Number(req.query.chat);
+    const chat = Number.isInteger(pedido) && pedido > 0 ? pedido : 0;
+    await paginaMenuEntrenador(req, res, aviso, chat);
+  } catch (error) {
+    res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Abre el inicio del practicante con la cuota, los turnos, la rutina y la pregunta.
+app.get('/practicante/menu.html', async (req, res) => {
   try {
     const avisos = {
       enviada: 'La consulta quedó guardada.',
       invalida: 'La pregunta debe contener entre 1 y 255 caracteres.',
-      sin_entrenador: 'No se encontró un entrenador asignado.'
+      sin_entrenador: 'No se encontró un entrenador asignado.',
+      borrada: 'La consulta quedó borrada.',
+      ajena: 'Esa consulta no es de este practicante.'
     };
-
-    const aviso = Object.hasOwn(avisos, req.query.aviso)
-      ? avisos[req.query.aviso]
-      : '';
-
-    await paginaConsultaPracticante(req, res, aviso);
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    await paginaMenuPracticante(req, res, aviso);
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
   }
@@ -231,6 +258,79 @@ function texto(valor) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+// Dibujo de cada ejercicio común. El que carga un entrenador no tiene imagen.
+const iconosEjercicio = {
+  'Sentadilla trasera': 'sentadilla-trasera.png',
+  'Sentadilla frontal': 'sentadilla-frontal.png',
+  'Sentadilla goblet': 'sentadilla-goblet.png',
+  'Peso muerto convencional': 'peso-muerto-convencional.png',
+  'Peso muerto sumo': 'peso-muerto-sumo.png',
+  'Peso muerto rumano': 'peso-muerto-rumano.png',
+  'Press de banca': 'press-de-banca.png',
+  'Press de banca con agarre cerrado': 'press-de-banca-con-agarre-cerrado.png',
+  'Press militar': 'press-militar.png',
+  'Arranque': 'arranque.png',
+  'Cargada': 'cargada.png',
+  'Envión': 'envion.png',
+  'Tirón de arranque': 'tiron-de-arranque.png',
+  'Tirón de cargada': 'tiron-de-cargada.png',
+  'Press inclinado con barra': 'press-inclinado-con-barra.png',
+  'Press declinado con barra': 'press-declinado-con-barra.png',
+  'Press plano con mancuernas': 'press-plano-con-mancuernas.png',
+  'Press inclinado con mancuernas': 'press-inclinado-con-mancuernas.png',
+  'Aperturas con mancuernas': 'aperturas-con-mancuernas.png',
+  'Fondos en paralelas': 'fondos-en-paralelas.png',
+  'Remo con barra': 'remo-con-barra.png',
+  'Remo Pendlay': 'remo-pendlay.png',
+  'Remo con mancuerna': 'remo-con-mancuerna.png',
+  'Remo al mentón': 'remo-al-menton.png',
+  'Dominadas': 'dominadas.png',
+  'Dominadas supinas': 'dominadas-supinas.png',
+  'Peso muerto desde soportes': 'peso-muerto-desde-soportes.png',
+  'Encogimientos con barra': 'encogimientos-con-barra.png',
+  'Press militar sentado': 'press-militar-sentado.png',
+  'Press con mancuernas sentado': 'press-con-mancuernas-sentado.png',
+  'Press Arnold': 'press-arnold.png',
+  'Elevaciones laterales': 'elevaciones-laterales.png',
+  'Elevaciones frontales': 'elevaciones-frontales.png',
+  'Pájaros': 'pajaros.png',
+  'Sentadilla búlgara': 'sentadilla-bulgara.png',
+  'Zancadas con mancuernas': 'zancadas-con-mancuernas.png',
+  'Zancadas caminando': 'zancadas-caminando.png',
+  'Paso al cajón': 'paso-al-cajon.png',
+  'Hip thrust': 'hip-thrust.png',
+  'Puente de glúteo': 'puente-de-gluteo.png',
+  'Buenos días': 'buenos-dias.png',
+  'Sentadilla con salto': 'sentadilla-con-salto.png',
+  'Gemelos de pie': 'gemelos-de-pie.png',
+  'Gemelos sentado': 'gemelos-sentado.png',
+  'Curl con barra': 'curl-con-barra.png',
+  'Curl con barra Z': 'curl-con-barra-z.png',
+  'Curl con mancuernas': 'curl-con-mancuernas.png',
+  'Curl martillo': 'curl-martillo.png',
+  'Curl concentrado': 'curl-concentrado.png',
+  'Press francés': 'press-frances.png',
+  'Extensión de tríceps sobre la cabeza': 'extension-de-triceps.png',
+  'Patada de tríceps': 'patada-de-triceps.png',
+  'Fondos en banco': 'fondos-en-banco.png',
+  'Plancha': 'plancha.png',
+  'Plancha lateral': 'plancha-lateral.png',
+  'Abdominal corto': 'abdominal-corto.png',
+  'Elevación de piernas': 'elevacion-de-piernas.png',
+  'Giro ruso': 'giro-ruso.png',
+  'Insecto muerto': 'insecto-muerto.png',
+  'Escaladores': 'escaladores.png',
+  'Paseo del granjero': 'paseo-del-granjero.png',
+  'Acarreo de valija': 'acarreo-de-valija.png'
+};
+
+// Devuelve el dibujo del ejercicio común. Si el nombre no está en la lista, no agrega imagen.
+function iconoEjercicio(nombre) {
+  const archivo = iconosEjercicio[nombre];
+  if (!archivo) return '';
+  return '<img class="icono-ejercicio" src="/img/ejercicios/' + archivo + '" alt="">';
 }
 
 // Vuelve a mostrar una página y deja el texto en el aviso.
@@ -471,24 +571,31 @@ async function paginaMes(res, pedido) {
   res.send(pagina);
 }
 
-// Compara usuario, contraseña y correo con USUARIO.
-// El campo usuario del formulario es la columna nombre.
-// Si coincide, abre el menú del rol. Si no, deja el aviso en el ingreso.
+// El mismo campo vale como nombre o como correo. La contraseña tiene que coincidir.
+// Si hay más de una fila, no elige una: pide el correo.
+// Si coincide una sola, abre el menú del rol. Si no, deja el aviso en el ingreso.
 app.post('/ingreso', async (req, res) => {
   const usuario = String(req.body.usuario || '').trim();
   const contrasena = String(req.body.contrasena || '');
-  const correo = String(req.body.correo || '').trim();
+  const aviso = (textoAviso) => {
+    const pagina = fs.readFileSync(path.join(paginas, 'ingreso.html'), 'utf8');
+    res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + textoAviso + '</p>'));
+  };
+  if (usuario === '' || contrasena === '') {
+    aviso('Faltan el usuario o la contraseña.');
+    return;
+  }
   try {
     const [filas] = await base.query(
-      'SELECT id_usuario, rol FROM USUARIO WHERE nombre = ? AND correo = ? AND contrasena = ?',
-      [usuario, correo, contrasena]
+      'SELECT id_usuario, rol FROM USUARIO WHERE contrasena = ? AND (nombre = ? OR correo = ?)',
+      [contrasena, usuario, usuario]
     );
     if (filas.length === 0) {
-      const pagina = fs.readFileSync(path.join(paginas, 'ingreso.html'), 'utf8');
-      res.send(pagina.replace(
-        '<p id="aviso"></p>',
-        '<p id="aviso">Usuario, contraseña o correo no coinciden.</p>'
-      ));
+      aviso('Usuario o contraseña no coinciden.');
+      return;
+    }
+    if (filas.length > 1) {
+      aviso('Ese nombre corresponde a más de una persona. Entrá con el correo.');
       return;
     }
     req.session.id_usuario = filas[0].id_usuario;
@@ -1411,7 +1518,7 @@ async function paginaRutinaPracticante(req, res) {
       filas +=
         '<tr>' +
           '<td>' + ejercicio.orden + '</td>' +
-          '<td>' + texto(ejercicio.ejercicio) + '</td>' +
+          '<td>' + iconoEjercicio(ejercicio.ejercicio) + texto(ejercicio.ejercicio) + '</td>' +
           '<td>' + ejercicio.series + '</td>' +
           '<td>' + ejercicio.repeticiones + '</td>' +
         '</tr>';
@@ -1501,7 +1608,7 @@ async function paginaConsultaPracticante(req, res, aviso) {
 // Guarda una pregunta del practicante para su entrenador asignado.
 app.post('/practicante/consulta', async (req, res) => {
   const pregunta = String(req.body.pregunta || '').trim();
-  const destino = '/practicante/consulta.html?aviso=';
+  const destino = '/practicante/menu.html?aviso=';
 
   // Valida la longitud de la pregunta.
   if (pregunta === '' || pregunta.length > 255) {
@@ -1691,32 +1798,443 @@ async function paginaConsultas(req, res, aviso) {
   res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
 }
 
+// Vuelve al inicio del entrenador y deja abierto el chat de ese practicante.
+function menuEntrenador(aviso, idPracticante) {
+  let destino = '/entrenador/menu.html?aviso=' + aviso;
+  const id = Number(idPracticante);
+  if (Number.isInteger(id) && id > 0) destino += '&chat=' + id;
+  return destino;
+}
+
 // Guarda la respuesta en la misma fila de la pregunta.
 app.post('/entrenador/consultas', async (req, res) => {
   const idConsulta = Number(req.body.id_consulta);
   const respuesta = String(req.body.respuesta || '').trim();
-  const destino = '/entrenador/consultas.html?aviso=';
+  const idPracticante = req.body.id_practicante;
   if (respuesta === '' || respuesta.length > 255) {
-    res.redirect(303, destino + 'falta');
+    res.redirect(303, menuEntrenador('falta', idPracticante));
     return;
   }
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
   if (idEntrenador === null || !Number.isInteger(idConsulta) || idConsulta <= 0) {
-    res.redirect(303, destino + 'ajena');
+    res.redirect(303, menuEntrenador('ajena', idPracticante));
     return;
   }
   try {
     const [resultado] = await base.query(
-      'UPDATE CONSULTA SET respuesta = ? WHERE id_consulta = ? AND id_entrenador = ?',
+      'UPDATE CONSULTA SET respuesta = ?, fecha = NOW() WHERE id_consulta = ? AND id_entrenador = ?',
       [respuesta, idConsulta, idEntrenador]
     );
     if (resultado.affectedRows === 0) {
-      res.redirect(303, destino + 'ajena');
+      res.redirect(303, menuEntrenador('ajena', idPracticante));
       return;
     }
-    res.redirect(303, destino + 'guardada');
+    res.redirect(303, menuEntrenador('guardada', idPracticante));
   } catch (error) {
     res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Borra las consultas con más de siete días. Corre al abrir el inicio.
+async function borrarConsultasVencidas() {
+  await base.query('DELETE FROM CONSULTA WHERE fecha < DATE_SUB(NOW(), INTERVAL 7 DAY)');
+}
+
+// Día de hoy, con el mismo nombre que guarda TURNO.dia.
+function diaDeHoy() {
+  return ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][new Date().getDay()];
+}
+
+// Deja un monto con dos decimales.
+function pesos(valor) {
+  return (Math.round(Number(valor) * 100) / 100).toFixed(2);
+}
+
+// Arma el inicio del administrador. La cuota sale de un cobro en el mes, igual que la ficha.
+async function paginaMenuAdministrador(res, aviso) {
+  await borrarConsultasVencidas();
+  const dia = diaDeHoy();
+  const corte = "m.fecha >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)";
+  const [deben] = await base.query(
+    'SELECT u.nombre, p.estado FROM PRACTICANTE p JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+    'WHERE NOT EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' AND ' + corte + ') ' +
+    'ORDER BY u.nombre'
+  );
+  const [alDia] = await base.query(
+    'SELECT COUNT(*) AS n FROM PRACTICANTE p WHERE EXISTS ' +
+    '(SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' AND ' + corte + ')'
+  );
+  const [mes] = await base.query(
+    'SELECT COALESCE(SUM(CASE WHEN tipo = ? THEN monto ELSE 0 END), 0) AS cobros, ' +
+    'COALESCE(SUM(CASE WHEN tipo = ? THEN monto ELSE 0 END), 0) AS pagos FROM MOVIMIENTO ' +
+    "WHERE fecha >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND fecha < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)",
+    ['cobro', 'pago']
+  );
+  const [turnos] = await base.query(
+    'SELECT t.id_turno, u.nombre AS entrenador, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo, t.cupo, ' +
+    '(SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = t.id_turno AND s.estado = \'aceptada\') AS aceptadas ' +
+    'FROM TURNO t JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador JOIN USUARIO u ON u.id_usuario = e.id_usuario ' +
+    'WHERE t.dia = ? ORDER BY t.hora, u.nombre',
+    [dia]
+  );
+  const [aceptados] = await base.query(
+    'SELECT s.id_turno, u.nombre FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+    'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+    'WHERE t.dia = ? AND s.estado = \'aceptada\' ORDER BY u.nombre',
+    [dia]
+  );
+  const [pendientes] = await base.query('SELECT COUNT(*) AS n FROM SOLICITUD WHERE estado = \'pendiente\'');
+  const [sinRespuesta] = await base.query('SELECT COUNT(*) AS n FROM CONSULTA WHERE respuesta IS NULL OR respuesta = \'\'');
+  const cobros = Number(mes[0].cobros);
+  const pagos = Number(mes[0].pagos);
+  const resta = (Math.round(cobros * 100) - Math.round(pagos * 100)) / 100;
+  let filasDeben = '';
+  for (const fila of deben) {
+    filasDeben += '<tr><td>' + texto(fila.nombre) + '</td><td>' + texto(fila.estado) + '</td></tr>';
+  }
+  if (deben.length === 0) filasDeben = '<tr><td colspan="2">Nadie debe la cuota de este mes.</td></tr>';
+  let filasHoy = '';
+  for (const fila of turnos) {
+    const nombres = aceptados.filter((persona) => persona.id_turno === fila.id_turno).map((persona) => texto(persona.nombre)).join(', ');
+    const lugares = fila.cupo - fila.aceptadas;
+    filasHoy +=
+      '<tr><td>' + texto(fila.hora) + '</td><td>' + texto(fila.entrenador) + '</td><td>' + texto(fila.tipo) + '</td>' +
+      '<td>' + (nombres || 'Sin practicantes aceptados') + '</td><td>' + (lugares < 0 ? 0 : lugares) + '</td></tr>';
+  }
+  if (turnos.length === 0) filasHoy = '<tr><td colspan="5">Hoy no hay turnos.</td></tr>';
+  const [consultas] = await base.query(
+    'SELECT c.id_consulta, up.nombre AS practicante, ue.nombre AS entrenador, c.pregunta, c.respuesta ' +
+    'FROM CONSULTA c JOIN PRACTICANTE p ON p.id_practicante = c.id_practicante ' +
+    'JOIN USUARIO up ON up.id_usuario = p.id_usuario JOIN ENTRENADOR e ON e.id_entrenador = c.id_entrenador ' +
+    'JOIN USUARIO ue ON ue.id_usuario = e.id_usuario ORDER BY c.fecha ASC, c.id_consulta ASC'
+  );
+  let charla = '';
+  for (const fila of consultas) {
+    charla +=
+      '<div class="charla">' +
+      '<div class="mensaje"><p class="quien">' + texto(fila.practicante) + '</p><p>' + texto(fila.pregunta) + '</p></div>' +
+      '<div class="mensaje respuesta"><p class="quien">' + texto(fila.entrenador) + '</p><p>' +
+      (fila.respuesta ? texto(fila.respuesta) : 'Pendiente de respuesta') + '</p>' +
+      '<div class="acciones"><form method="post" action="/administrador/consultas/borrar">' +
+      '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
+      '<button class="borrar" type="submit">Borrar</button></form></div></div></div>';
+  }
+  if (consultas.length === 0) charla = '<p>No hay consultas.</p>';
+  const contenido =
+    '<h1>Inicio</h1>' +
+    '<div class="cifras">' +
+    '<div class="cifra"><strong>' + deben.length + '</strong><span>deben la cuota</span></div>' +
+    '<div class="cifra"><strong>' + alDia[0].n + '</strong><span>con la cuota al día</span></div>' +
+    '<div class="cifra"><strong>' + pesos(resta) + '</strong><span>resultado del mes</span></div>' +
+    '<div class="cifra"><strong>' + pendientes[0].n + '</strong><span>pedidos pendientes</span></div>' +
+    '<div class="cifra"><strong>' + sinRespuesta[0].n + '</strong><span>consultas sin respuesta</span></div>' +
+    '</div>' +
+    '<h2>Deben la cuota</h2>' +
+    '<p>Son los practicantes sin un cobro en el mes que va.</p>' +
+    '<table><thead><tr><th>Nombre</th><th>Estado</th></tr></thead><tbody>' + filasDeben + '</tbody></table>' +
+    '<h2>Clases de hoy</h2>' +
+    '<p>Día: ' + texto(dia) + '.</p>' +
+    '<table><thead><tr><th>Hora</th><th>Entrenador</th><th>Tipo</th><th>Aceptados</th><th>Lugares</th></tr></thead><tbody>' + filasHoy + '</tbody></table>' +
+    '<h2>Mes</h2>' +
+    '<p>Cobros ' + pesos(cobros) + '. Pagos ' + pesos(pagos) + '. Resultado ' + pesos(resta) + (resta > 0 ? '. El período cierra en positivo.' : '') + '</p>' +
+    '<h2>Consultas</h2>' +
+    '<p id="aviso">' + texto(aviso) + '</p>' +
+    '<p>Duran una semana. Después se borran al abrir el inicio.</p>' +
+    charla;
+  const pagina = fs.readFileSync(path.join(paginas, 'administrador', 'menu.html'), 'utf8');
+  res.send(pagina.replace('<main id="tablero"></main>', '<main id="tablero">' + contenido + '</main>'));
+}
+
+// Arma el inicio del entrenador de la sesión. La respuesta se abre eligiendo al practicante.
+async function paginaMenuEntrenador(req, res, aviso, chat) {
+  await borrarConsultasVencidas();
+  const dia = diaDeHoy();
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  let contenido = '<h1>Inicio</h1><p>Esta sesión no tiene entrenador.</p>';
+  if (idEntrenador !== null) {
+    const [turnos] = await base.query(
+      'SELECT t.id_turno, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo, t.cupo, ' +
+      '(SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = t.id_turno AND s.estado = \'aceptada\') AS aceptadas ' +
+      'FROM TURNO t WHERE t.id_entrenador = ? AND t.dia = ? ORDER BY t.hora',
+      [idEntrenador, dia]
+    );
+    const [aceptados] = await base.query(
+      'SELECT s.id_turno, u.nombre FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+      'WHERE t.id_entrenador = ? AND t.dia = ? AND s.estado = \'aceptada\' ORDER BY t.hora, u.nombre',
+      [idEntrenador, dia]
+    );
+    const [pedidos] = await base.query(
+      'SELECT u.nombre, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora FROM SOLICITUD s ' +
+      'JOIN TURNO t ON t.id_turno = s.id_turno JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+      'JOIN USUARIO u ON u.id_usuario = p.id_usuario WHERE t.id_entrenador = ? AND s.estado = \'pendiente\' ' +
+      'ORDER BY FIELD(t.dia, \'lunes\', \'martes\', \'miercoles\', \'jueves\', \'viernes\', \'sabado\', \'domingo\'), t.hora, u.nombre',
+      [idEntrenador]
+    );
+    const [consultas] = await base.query(
+      'SELECT c.id_consulta, c.id_practicante, u.nombre, c.pregunta, c.respuesta FROM CONSULTA c ' +
+      'JOIN PRACTICANTE p ON p.id_practicante = c.id_practicante JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+      'WHERE c.id_entrenador = ? ORDER BY c.fecha ASC, c.id_consulta ASC',
+      [idEntrenador]
+    );
+    const [aCargo] = await base.query(
+      'SELECT COUNT(*) AS n FROM PRACTICANTE WHERE id_entrenador = ?',
+      [idEntrenador]
+    );
+    const [deben] = await base.query(
+      'SELECT u.nombre FROM PRACTICANTE p JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+      'WHERE p.id_entrenador = ? AND NOT EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
+      'AND m.tipo = \'cobro\' AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
+      'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) ORDER BY u.nombre',
+      [idEntrenador]
+    );
+    let filasHoy = '';
+    for (const fila of turnos) {
+      const nombres = aceptados.filter((persona) => persona.id_turno === fila.id_turno).map((persona) => texto(persona.nombre)).join(', ');
+      const lugares = fila.cupo - fila.aceptadas;
+      filasHoy +=
+        '<tr><td>' + texto(fila.hora) + '</td><td>' + texto(fila.tipo) + '</td>' +
+        '<td>' + (nombres || 'Sin practicantes aceptados') + '</td><td>' + (lugares < 0 ? 0 : lugares) + '</td></tr>';
+    }
+    if (turnos.length === 0) filasHoy = '<tr><td colspan="4">Hoy no hay clases.</td></tr>';
+    let filasPedidos = '';
+    for (const fila of pedidos) {
+      filasPedidos += '<tr><td>' + texto(fila.nombre) + '</td><td>' + texto(fila.dia) + ' ' + texto(fila.hora) + '</td></tr>';
+    }
+    if (pedidos.length === 0) filasPedidos = '<tr><td colspan="2">No hay pedidos pendientes.</td></tr>';
+    const sinRespuesta = consultas.filter((fila) => !fila.respuesta).length;
+    const personas = [];
+    for (const fila of consultas) {
+      if (!personas.some((persona) => persona.id === fila.id_practicante)) {
+        personas.push({ id: fila.id_practicante, nombre: fila.nombre });
+      }
+    }
+    personas.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const abiertas = consultas.filter((fila) => fila.id_practicante === chat);
+    let lista = '<p>No hay consultas.</p>';
+    if (personas.length > 0) {
+      lista = '<nav class="chats">';
+      for (const persona of personas) {
+        const actual = persona.id === chat && abiertas.length > 0 ? ' aria-current="page"' : '';
+        lista += '<a href="/entrenador/menu.html?chat=' + persona.id + '"' + actual + '>' + texto(persona.nombre) + '</a>';
+      }
+      lista += '</nav>';
+    }
+    let charla = '';
+    if (abiertas.length > 0) {
+      for (const fila of abiertas) {
+        const valor = texto(fila.respuesta || '').replace(/"/g, '&quot;');
+        charla +=
+          '<div class="charla">' +
+          '<div class="mensaje"><p class="quien">' + texto(fila.nombre) + '</p><p>' + texto(fila.pregunta) + '</p></div>' +
+          '<div class="mensaje respuesta"><p class="quien">Respuesta</p>' +
+          '<form id="respuesta-' + fila.id_consulta + '" method="post" action="/entrenador/consultas">' +
+          '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
+          '<input type="hidden" name="id_practicante" value="' + fila.id_practicante + '">' +
+          '<input name="respuesta" maxlength="255" value="' + valor + '"></form>' +
+          '<div class="acciones">' +
+          '<button type="submit" form="respuesta-' + fila.id_consulta + '">Enviar</button>' +
+          '<form method="post" action="/entrenador/consultas/borrar">' +
+          '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
+          '<input type="hidden" name="id_practicante" value="' + fila.id_practicante + '">' +
+          '<button class="borrar" type="submit">Borrar</button></form></div></div></div>';
+      }
+    } else if (personas.length > 0) {
+      charla = '<p>Elegí un practicante para abrir su consulta.</p>';
+    }
+    let filasDeben = '';
+    for (const fila of deben) filasDeben += '<tr><td>' + texto(fila.nombre) + '</td></tr>';
+    if (deben.length === 0) filasDeben = '<tr><td>Nadie de este entrenador debe la cuota de este mes.</td></tr>';
+    contenido =
+      '<h1>Inicio</h1>' +
+      '<div class="cifras">' +
+      '<div class="cifra"><strong>' + turnos.length + '</strong><span>clases hoy</span></div>' +
+      '<div class="cifra"><strong>' + aceptados.length + '</strong><span>practicantes hoy</span></div>' +
+      '<div class="cifra"><strong>' + pedidos.length + '</strong><span>pedidos pendientes</span></div>' +
+      '<div class="cifra"><strong>' + sinRespuesta + '</strong><span>consultas sin respuesta</span></div>' +
+      '<div class="cifra"><strong>' + aCargo[0].n + '</strong><span>a cargo</span></div>' +
+      '</div>' +
+      '<h2>Clases de hoy</h2>' +
+      '<p>Día: ' + texto(dia) + '.</p>' +
+      '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Aceptados</th><th>Lugares</th></tr></thead><tbody>' + filasHoy + '</tbody></table>' +
+      '<h2>Pedidos pendientes</h2>' +
+      '<table><thead><tr><th>Practicante</th><th>Turno</th></tr></thead><tbody>' + filasPedidos + '</tbody></table>' +
+      '<h2>Consultas</h2>' +
+      '<p id="aviso">' + texto(aviso) + '</p>' +
+      '<p>Elegí al practicante. La respuesta va debajo de su pregunta y dura una semana.</p>' +
+      lista +
+      charla +
+      '<h2>Deben la cuota</h2>' +
+      '<table><thead><tr><th>Nombre</th></tr></thead><tbody>' + filasDeben + '</tbody></table>';
+  }
+  const pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'menu.html'), 'utf8');
+  res.send(pagina.replace('<main id="tablero"></main>', '<main id="tablero">' + contenido + '</main>'));
+}
+
+// Arma el inicio del practicante de la sesión.
+// No calcula calorías: la base no guarda el ejercicio hecho ni el gasto.
+// La pregunta se escribe y se envía en este mismo inicio.
+async function paginaMenuPracticante(req, res, aviso) {
+  await borrarConsultasVencidas();
+  const dia = diaDeHoy();
+  const [persona] = await base.query(
+    'SELECT up.nombre AS practicante, ue.nombre AS entrenador, p.estado, EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
+    'AND m.tipo = \'cobro\' AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
+    'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) AS cuota_al_dia ' +
+    'FROM PRACTICANTE p JOIN USUARIO up ON up.id_usuario = p.id_usuario ' +
+    'JOIN ENTRENADOR e ON e.id_entrenador = p.id_entrenador ' +
+    'JOIN USUARIO ue ON ue.id_usuario = e.id_usuario WHERE p.id_usuario = ?',
+    [req.session.id_usuario]
+  );
+  let contenido = '<h1>Inicio</h1><p>Esta sesión no tiene practicante.</p>';
+  if (persona.length > 0) {
+    const [turnos] = await base.query(
+      'SELECT t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo FROM SOLICITUD s ' +
+      'JOIN TURNO t ON t.id_turno = s.id_turno JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+      'WHERE p.id_usuario = ? AND s.estado = \'aceptada\' ' +
+      'ORDER BY FIELD(t.dia, \'lunes\', \'martes\', \'miercoles\', \'jueves\', \'viernes\', \'sabado\', \'domingo\'), t.hora',
+      [req.session.id_usuario]
+    );
+    const [rutinas] = await base.query(
+      'SELECT r.id_rutina, r.nombre, r.alimentacion, r.descanso_cuidado FROM ASIGNACION a ' +
+      'JOIN RUTINA r ON r.id_rutina = a.id_rutina JOIN PRACTICANTE p ON p.id_practicante = a.id_practicante ' +
+      'WHERE p.id_usuario = ? ORDER BY r.nombre, r.id_rutina',
+      [req.session.id_usuario]
+    );
+    const [ejercicios] = await base.query(
+      'SELECT re.id_rutina, re.orden, e.nombre AS ejercicio, re.series, re.repeticiones FROM ASIGNACION a ' +
+      'JOIN PRACTICANTE p ON p.id_practicante = a.id_practicante JOIN RUTINA_EJERCICIO re ON re.id_rutina = a.id_rutina ' +
+      'JOIN EJERCICIO e ON e.id_ejercicio = re.id_ejercicio WHERE p.id_usuario = ? ' +
+      'ORDER BY re.id_rutina, re.orden, re.id_ejercicio',
+      [req.session.id_usuario]
+    );
+    const [consultas] = await base.query(
+      'SELECT c.id_consulta, c.pregunta, c.respuesta FROM CONSULTA c JOIN PRACTICANTE p ON p.id_practicante = c.id_practicante ' +
+      'WHERE p.id_usuario = ? ORDER BY c.fecha ASC, c.id_consulta ASC',
+      [req.session.id_usuario]
+    );
+    const hoy = turnos.filter((fila) => fila.dia === dia);
+    let filasHoy = '';
+    for (const fila of hoy) {
+      filasHoy += '<tr><td>' + texto(fila.hora) + '</td><td>' + texto(fila.tipo) + '</td><td>' + texto(persona[0].entrenador) + '</td></tr>';
+    }
+    if (hoy.length === 0) filasHoy = '<tr><td colspan="3">Hoy no tenés un turno aceptado.</td></tr>';
+    let filasSemana = '';
+    for (const fila of turnos) {
+      filasSemana +=
+        '<tr><td>' + texto(fila.dia) + '</td><td>' + texto(fila.hora) + '</td><td>' + texto(fila.tipo) + '</td>' +
+        '<td>' + (fila.dia === dia ? 'Hoy' : '') + '</td></tr>';
+    }
+    if (turnos.length === 0) filasSemana = '<tr><td colspan="4">No hay turnos aceptados.</td></tr>';
+    let rutinaHtml = '';
+    if (rutinas.length === 0) {
+      rutinaHtml = '<p>No hay una rutina asignada.</p>';
+    }
+    for (const rutina of rutinas) {
+      const lista = ejercicios.filter((fila) => fila.id_rutina === rutina.id_rutina);
+      let filas = '';
+      for (const ejercicio of lista) {
+        filas += '<tr><td>' + ejercicio.orden + '</td><td>' + iconoEjercicio(ejercicio.ejercicio) + texto(ejercicio.ejercicio) + '</td><td>' + ejercicio.series + '</td><td>' + ejercicio.repeticiones + '</td></tr>';
+      }
+      if (lista.length === 0) filas = '<tr><td colspan="4">No hay ejercicios en esta rutina.</td></tr>';
+      rutinaHtml +=
+        '<h2>' + texto(rutina.nombre) + '</h2>' +
+        '<table><thead><tr><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>' + filas + '</tbody></table>' +
+        '<p>Alimentación: ' + texto(rutina.alimentacion) + '</p>' +
+        '<p>Descanso: ' + texto(rutina.descanso_cuidado) + '</p>';
+    }
+    let charla = '';
+    for (const fila of consultas) {
+      charla +=
+        '<div class="charla">' +
+        '<div class="mensaje"><p class="quien">' + texto(persona[0].practicante) + '</p><p>' + texto(fila.pregunta) + '</p></div>' +
+        '<div class="mensaje respuesta"><p class="quien">' + texto(persona[0].entrenador) + '</p><p>' +
+        (fila.respuesta ? texto(fila.respuesta) : 'Pendiente de respuesta') + '</p>' +
+        '<div class="acciones"><form method="post" action="/practicante/consulta/borrar">' +
+        '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
+        '<button class="borrar" type="submit">Borrar</button></form></div></div></div>';
+    }
+    if (consultas.length === 0) charla = '<p>No hay consultas.</p>';
+    contenido =
+      '<h1>Inicio</h1>' +
+      '<div class="cifras">' +
+      '<div class="cifra"><strong>' + (persona[0].cuota_al_dia ? 'Al día' : 'Debe') + '</strong><span>cuota de este mes</span></div>' +
+      '<div class="cifra"><strong>' + hoy.length + '</strong><span>clases hoy</span></div>' +
+      '<div class="cifra"><strong>' + turnos.length + '</strong><span>turnos aceptados</span></div>' +
+      '<div class="cifra"><strong>' + ejercicios.length + '</strong><span>ejercicios de la rutina</span></div>' +
+      '</div>' +
+      '<p>Entrenador: ' + texto(persona[0].entrenador) + '. Estado: ' + texto(persona[0].estado) + '.</p>' +
+      '<h2>Hoy</h2>' +
+      '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Entrenador</th></tr></thead><tbody>' + filasHoy + '</tbody></table>' +
+      '<h2>Semana</h2>' +
+      '<p>Son los turnos aceptados. No es un registro de lo que se hizo cada día.</p>' +
+      '<table><thead><tr><th>Día</th><th>Hora</th><th>Tipo</th><th>Hoy</th></tr></thead><tbody>' + filasSemana + '</tbody></table>' +
+      '<h2>Rutina asignada</h2>' +
+      '<p>No se registran calorías ni qué ejercicio se hizo cada día. Acá está lo que el entrenador asignó.</p>' +
+      rutinaHtml +
+      '<h2>Consulta</h2>' +
+      '<p id="aviso">' + texto(aviso) + '</p>' +
+      '<p>Lo más viejo queda arriba. Dura una semana.</p>' +
+      charla +
+      '<form method="post" action="/practicante/consulta">' +
+      '<p><label for="pregunta">Pregunta</label>' +
+      '<input id="pregunta" name="pregunta" type="text" maxlength="255" required></p>' +
+      '<div class="acciones"><button type="submit">Enviar</button></div></form>';
+  }
+  const pagina = fs.readFileSync(path.join(paginas, 'practicante', 'menu.html'), 'utf8');
+  res.send(pagina.replace('<main id="tablero"></main>', '<main id="tablero">' + contenido + '</main>'));
+}
+
+// Borra una consulta. El administrador puede borrar cualquiera.
+app.post('/administrador/consultas/borrar', async (req, res) => {
+  const idConsulta = Number(req.body.id_consulta);
+  if (!Number.isInteger(idConsulta) || idConsulta <= 0) {
+    res.redirect(303, '/administrador/menu.html?aviso=ajena');
+    return;
+  }
+  try {
+    const [resultado] = await base.query('DELETE FROM CONSULTA WHERE id_consulta = ?', [idConsulta]);
+    res.redirect(303, '/administrador/menu.html?aviso=' + (resultado.affectedRows === 0 ? 'ajena' : 'borrada'));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo borrar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Borra una consulta de este entrenador.
+app.post('/entrenador/consultas/borrar', async (req, res) => {
+  const idConsulta = Number(req.body.id_consulta);
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null || !Number.isInteger(idConsulta) || idConsulta <= 0) {
+    res.redirect(303, menuEntrenador('ajena', req.body.id_practicante));
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'DELETE FROM CONSULTA WHERE id_consulta = ? AND id_entrenador = ?',
+      [idConsulta, idEntrenador]
+    );
+    res.redirect(303, menuEntrenador(resultado.affectedRows === 0 ? 'ajena' : 'borrada', req.body.id_practicante));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo borrar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Borra una consulta del practicante de la sesión.
+app.post('/practicante/consulta/borrar', async (req, res) => {
+  const idConsulta = Number(req.body.id_consulta);
+  if (!Number.isInteger(idConsulta) || idConsulta <= 0) {
+    res.redirect(303, '/practicante/menu.html?aviso=ajena');
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'DELETE c FROM CONSULTA c JOIN PRACTICANTE p ON p.id_practicante = c.id_practicante ' +
+      'WHERE c.id_consulta = ? AND p.id_usuario = ?',
+      [idConsulta, req.session.id_usuario]
+    );
+    res.redirect(303, '/practicante/menu.html?aviso=' + (resultado.affectedRows === 0 ? 'ajena' : 'borrada'));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo borrar. ' + texto(error.message) + '</p>');
   }
 });
 

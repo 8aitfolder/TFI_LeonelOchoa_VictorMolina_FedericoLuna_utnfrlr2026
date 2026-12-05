@@ -1,13 +1,22 @@
-/* Fondo gris claro, paneles blancos y un acento azul. No agrega datos: solo presenta lo que la página ya muestra. */
+/* Fondo oscuro, paneles casi negros y acento violeta. La letra es Plus Jakarta Sans. No agrega datos: solo presenta lo que la página ya muestra. */
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans.woff2") format("woff2");
+}
 
 :root {
-  --texto: #1c2434;
-  --suave: #8b95a8;
-  --acento: #3d6df2;
-  --acento-activo: #2f5ad4;
-  --papel: rgba(255, 255, 255, 0.92);
-  --borde: rgba(230, 235, 244, 0.95);
-  --linea: rgba(28, 36, 52, 0.1);
+  --texto: #f5f5f8;
+  --suave: #9a9aad;
+  --acento: #7b5cff;
+  --acento-activo: #6846f0;
+  --papel: #17171f;
+  --borde: rgba(255, 255, 255, 0.08);
+  --linea: rgba(255, 255, 255, 0.08);
+  --campo: #101016;
 }
 
 * {
@@ -17,22 +26,22 @@
 html {
   min-height: 100%;
   overflow-x: hidden;
-  background: #f3f5fa;
+  background: #0c0c12;
+  color-scheme: dark;
 }
 
-/* El fondo es un gris claro con manchas azul muy suave, detrás de los paneles. */
+/* El fondo es negro con manchas violeta, detrás de los paneles. */
 body::before {
   content: "";
   position: fixed;
   z-index: -1;
   inset: -18%;
   background:
-    radial-gradient(circle at 12% 18%, #d9e4ff 0%, transparent 28%),
-    radial-gradient(circle at 86% 12%, #e7eeff 0%, transparent 26%),
-    radial-gradient(circle at 72% 86%, #c9d6fb 0%, transparent 30%),
-    radial-gradient(circle at 10% 88%, #f7f9fd 0%, transparent 32%),
-    linear-gradient(160deg, #f7f8fc, #e8eefb 42%, #f4f6fb);
-  filter: blur(22px);
+    radial-gradient(circle at 14% 8%, rgba(123, 92, 255, 0.28) 0%, transparent 26%),
+    radial-gradient(circle at 88% 18%, rgba(104, 70, 240, 0.16) 0%, transparent 24%),
+    radial-gradient(circle at 70% 92%, rgba(123, 92, 255, 0.12) 0%, transparent 28%),
+    linear-gradient(180deg, #12121a, #0c0c12 46%, #101018);
+  filter: blur(18px);
 }
 
 body {
@@ -42,7 +51,7 @@ body {
   padding: 2.75rem 1.25rem 4rem;
   background: transparent;
   color: var(--texto);
-  font-family: "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 16px;
   line-height: 1.6;
 }
@@ -52,8 +61,7 @@ main {
   background: var(--papel);
   border: 1px solid var(--borde);
   border-radius: 22px;
-  box-shadow: 0 16px 40px rgba(32, 48, 96, 0.08);
-  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
 header {
@@ -74,7 +82,7 @@ header p {
 }
 
 header a {
-  color: var(--acento-activo);
+  color: var(--acento);
   text-decoration: none;
 }
 
@@ -122,8 +130,9 @@ body:has(.menu-control:checked) {
   padding: 0.75rem 0.45rem;
   overflow-x: hidden;
   overflow-y: auto;
-  background: #23262e;
-  color: #e7ebf3;
+  background: #101016;
+  color: #f5f5f8;
+  border-right: 1px solid var(--borde);
 }
 
 .menu-control:checked ~ .barra {
@@ -200,7 +209,7 @@ body:has(.menu-control:checked) {
   min-height: 2.6rem;
   padding: 0.35rem;
   border-radius: 12px;
-  color: #e7ebf3;
+  color: #f5f5f8;
   text-decoration: none;
 }
 
@@ -221,7 +230,7 @@ body:has(.menu-control:checked) {
 }
 
 .barra a[aria-current="page"] {
-  background: rgba(61, 109, 242, 0.4);
+  background: var(--acento);
   color: #ffffff;
 }
 
@@ -231,9 +240,13 @@ main {
 
 h1,
 h2 {
-  font-family: "Palatino Linotype", Palatino, Georgia, serif;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+h1::first-letter,
+h2::first-letter {
+  text-transform: uppercase;
 }
 
 h1 {
@@ -255,7 +268,7 @@ h1::after {
 h2 {
   margin: 1.8rem 0 0.7rem;
   font-size: 1.25rem;
-  color: var(--suave);
+  color: var(--texto);
 }
 
 p {
@@ -279,27 +292,30 @@ input,
 select {
   width: 100%;
   padding: 0.7rem 0.85rem;
-  border: 1px solid #e6ebf4;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
-  background: #f7f9fc;
+  background: var(--campo);
   color: var(--texto);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+input::placeholder {
+  color: #6f6f82;
 }
 
 input:focus,
 select:focus {
-  outline: 2px solid rgba(61, 109, 242, 0.45);
+  outline: 2px solid rgba(123, 92, 255, 0.55);
   outline-offset: 1px;
 }
 
 button {
   margin-top: 0.35rem;
-  padding: 0.72rem 1.3rem;
+  padding: 0.78rem 1.3rem;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--acento);
   color: #ffffff;
-  box-shadow: 0 8px 18px rgba(47, 90, 212, 0.22);
+  box-shadow: 0 10px 22px rgba(123, 92, 255, 0.28);
   cursor: pointer;
 }
 
@@ -322,6 +338,17 @@ td {
   overflow-wrap: anywhere;
 }
 
+.icono-ejercicio {
+  width: 3.6rem;
+  height: 3.6rem;
+  margin-right: 0.55rem;
+  padding: 0.15rem;
+  object-fit: contain;
+  vertical-align: middle;
+  border-radius: 12px;
+  background: #f4f4f8;
+}
+
 th {
   color: var(--suave);
   font-size: 0.92rem;
@@ -331,6 +358,118 @@ th {
 
 #sin-rutina {
   color: var(--suave);
+}
+
+/* El inicio de cada rol junta cifras y tablas. No cambia el resto de las pantallas. */
+#tablero .cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+#tablero .cifra {
+  flex: 1 1 9rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: #12121a;
+}
+
+#tablero .cifra strong {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--acento);
+}
+
+#tablero .cifra span {
+  color: var(--suave);
+}
+
+/* Los practicantes que escribieron. El elegido queda marcado y abre su chat. */
+#tablero .chats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0.2rem;
+}
+
+#tablero .chats a {
+  padding: 0.32rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: #12121a;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+#tablero .chats a[aria-current="page"] {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: #ffffff;
+}
+
+/* La pregunta queda arriba y la respuesta abajo. No van en columnas. */
+#tablero .charla {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.6rem;
+}
+
+#tablero .mensaje {
+  margin: 0;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: #12121a;
+}
+
+#tablero .mensaje.respuesta {
+  margin-left: 1.5rem;
+  background: #1c1c26;
+}
+
+#tablero .mensaje .quien {
+  margin: 0 0 0.2rem;
+  color: var(--suave);
+  font-size: 0.92rem;
+}
+
+#tablero .mensaje p {
+  margin: 0 0 0.45rem;
+}
+
+/* Enviar y Borrar quedan chicos y en la misma fila. */
+#tablero .acciones {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+
+#tablero .acciones form {
+  margin: 0;
+}
+
+#tablero .acciones button {
+  width: auto;
+  margin: 0;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+#tablero .acciones button.borrar {
+  background: transparent;
+  color: var(--acento-activo);
+  border: 1px solid var(--acento);
 }
 
 /* Por debajo de 700 px la barra sigue en íconos. Al extenderse tapa un tramo, no empuja la página. */
@@ -377,5 +516,117 @@ th {
 
   td {
     padding-top: 0.15rem;
+  }
+}
+
+/* El ingreso ocupa la pantalla: una mitad pide los datos y la otra arma la figura. */
+body.pagina-ingreso {
+  display: flex;
+  align-items: stretch;
+  height: 100vh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body.pagina-ingreso main {
+  flex: 1 1 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 3rem 6vw;
+}
+
+body.pagina-ingreso main h1,
+body.pagina-ingreso main form,
+body.pagina-ingreso main #aviso {
+  width: min(26rem, 100%);
+}
+
+/* El título del ingreso entra en el ancho del formulario y no baja de línea. */
+body.pagina-ingreso main h1 {
+  white-space: nowrap;
+  font-size: min(1.65rem, 5.6vw);
+  line-height: 1.2;
+}
+
+body.pagina-ingreso .atlas-escena {
+  position: relative;
+  flex: 1 1 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #050505;
+}
+
+.atlas-marco {
+  position: absolute;
+  inset: 0;
+}
+
+.atlas-figura {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+}
+
+.atlas-arena {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.atlas-nombre {
+  fill: #f4f6fb;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 36px;
+  letter-spacing: 0.18em;
+  opacity: 0;
+  animation: atlas-nombre 0.7s ease 6.3s forwards;
+}
+
+@keyframes atlas-nombre {
+  to {
+    opacity: 1;
+  }
+}
+
+/* En una pantalla chica no se apila la figura: queda solo el ingreso. */
+@media (max-width: 700px) {
+  body.pagina-ingreso main {
+    flex: 1 1 auto;
+    width: 100%;
+    padding: 1.6rem 1.1rem;
+  }
+
+  body.pagina-ingreso .atlas-escena {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-arena {
+    display: none;
+  }
+
+  .atlas-figura,
+  .atlas-nombre {
+    animation: none;
+    opacity: 1;
   }
 }

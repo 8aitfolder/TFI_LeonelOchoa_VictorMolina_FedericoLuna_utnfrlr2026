@@ -1,0 +1,3 @@
+Dibujos de los ejercicios de la lista común.
+
+Cada archivo corresponde a un ejercicio de esa lista. El programa lo muestra al lado del nombre en el inicio y en la rutina del practicante. El ejercicio que carga un entrenador no tiene dibujo.
