@@ -11,20 +11,22 @@
   <!-- Pide el nombre o el correo, y la contraseña. Si no coinciden, el aviso queda en esta misma página. -->
   <h1>Gimnasio de levantamiento libre</h1>
   <form method="post" action="/ingreso">
-    <p>
+    <div class="campo-usuario">
       <label for="usuario">Usuario o correo</label>
-      <input id="usuario" name="usuario" type="text" maxlength="120" autocomplete="username" required>
-    </p>
+      <span class="globo">
+        <input id="usuario" name="usuario" type="text" maxlength="120" autocomplete="username" required>
+        <p id="aviso"></p>
+      </span>
+    </div>
     <p>
       <label for="contrasena">Contraseña</label>
       <input id="contrasena" name="contrasena" type="password" maxlength="80" autocomplete="current-password" required>
     </p>
-    <button type="submit">Entrar</button>
+    <button type="submit">Acceder</button>
   </form>
-  <p id="aviso"></p>
   </main>
 
-  <!-- La otra mitad dibuja el Atlas. La arena entra en espiral y a los siete segundos queda el trazo. -->
+  <!-- La figura queda detrás del ingreso. La arena entra en espiral y a los siete segundos queda el trazo. -->
   <aside class="atlas-escena" aria-hidden="true">
     <div class="atlas-marco">
       <svg class="atlas-figura" viewBox="28 24 311 432" preserveAspectRatio="xMidYMin slice">

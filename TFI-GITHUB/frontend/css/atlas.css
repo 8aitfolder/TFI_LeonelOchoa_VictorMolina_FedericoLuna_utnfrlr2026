@@ -298,6 +298,24 @@ select {
   color: var(--texto);
 }
 
+input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  accent-color: #7b5cff;
+}
+
+label.tick {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--texto);
+}
+
+input:disabled {
+  opacity: 0.4;
+}
+
 input::placeholder {
   color: #6f6f82;
 }
@@ -494,35 +512,43 @@ th {
     font-size: 16px;
   }
 
-  input:not(.menu-control),
+  input:not(.menu-control):not([type="checkbox"]),
   select,
   button {
     width: 100%;
   }
 
   table,
-  thead,
   tbody,
   tr,
-  th,
   td {
     display: block;
     width: 100%;
   }
 
-  th {
-    padding-bottom: 0.15rem;
+  thead {
+    display: none;
   }
 
-  td {
-    padding-top: 0.15rem;
+  tbody tr + tr {
+    margin-top: 0.9rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--linea);
+  }
+
+  td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--suave);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 }
 
-/* El ingreso ocupa la pantalla: una mitad pide los datos y la otra arma la figura. */
+/* El ingreso queda centrado encima de la figura. La figura ocupa toda la pantalla. */
 body.pagina-ingreso {
-  display: flex;
-  align-items: stretch;
   height: 100vh;
   max-width: none;
   margin: 0;
@@ -531,23 +557,105 @@ body.pagina-ingreso {
 }
 
 body.pagina-ingreso main {
-  flex: 1 1 50%;
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  min-height: 100vh;
   margin: 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   background: transparent;
-  padding: 3rem 6vw;
+  padding: 2rem 1.25rem;
 }
 
 body.pagina-ingreso main h1,
-body.pagina-ingreso main form,
-body.pagina-ingreso main #aviso {
+body.pagina-ingreso main form {
   width: min(26rem, 100%);
+}
+
+/* El formulario es un vidrio. Detrás se sigue viendo la figura. */
+body.pagina-ingreso main form {
+  padding: 1.35rem 1.25rem 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+  background: rgba(18, 16, 32, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 18px 40px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(4px);
+}
+
+body.pagina-ingreso input {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+body.pagina-ingreso .campo-usuario {
+  margin: 0 0 1rem;
+}
+
+/* Si no coincide, el texto queda dentro del campo de usuario. Al enfocarlo, se puede escribir. */
+body.pagina-ingreso .globo {
+  position: relative;
+  display: block;
+}
+
+body.pagina-ingreso #aviso {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  margin: 0;
+  padding: 0.55rem 0.85rem;
+  border-radius: 14px;
+  background: rgba(22, 18, 32, 0.94);
+  color: #ffc9d2;
+  font-size: 0.92rem;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+body.pagina-ingreso #aviso:not(:empty) {
+  display: flex;
+}
+
+body.pagina-ingreso .globo:has(#aviso:not(:empty)) input {
+  min-height: 3.5rem;
+  color: transparent;
+  caret-color: transparent;
+}
+
+body.pagina-ingreso .globo:focus-within #aviso {
+  display: none;
+}
+
+body.pagina-ingreso .globo:focus-within input {
+  color: var(--texto);
+  caret-color: var(--texto);
+}
+
+body.pagina-ingreso button {
+  width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.82rem 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(154, 128, 255, 0.96), rgba(104, 70, 240, 0.9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 12px 26px rgba(104, 70, 240, 0.34);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+body.pagina-ingreso button:hover {
+  background: linear-gradient(180deg, rgba(172, 150, 255, 1), rgba(116, 84, 246, 0.96));
 }
 
 /* El título del ingreso entra en el ancho del formulario y no baja de línea. */
@@ -555,24 +663,23 @@ body.pagina-ingreso main h1 {
   white-space: nowrap;
   font-size: min(1.65rem, 5.6vw);
   line-height: 1.2;
+  text-shadow: 0 2px 16px rgba(8, 8, 14, 0.75);
 }
 
 body.pagina-ingreso .atlas-escena {
-  position: relative;
-  flex: 1 1 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 0;
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  display: block;
   padding: 0;
   overflow: hidden;
-  background: #050505;
+  background: transparent;
 }
 
 .atlas-marco {
   position: absolute;
   inset: 0;
+  filter: blur(2px);
 }
 
 .atlas-figura {
@@ -606,16 +713,54 @@ body.pagina-ingreso .atlas-escena {
   }
 }
 
-/* En una pantalla chica no se apila la figura: queda solo el ingreso. */
-@media (max-width: 700px) {
-  body.pagina-ingreso main {
-    flex: 1 1 auto;
-    width: 100%;
-    padding: 1.6rem 1.1rem;
+/* En una pantalla grande la figura entra entera y nítida, al medio. El difuminado queda en el costado vacío y no tapa el trazo. */
+@media (min-width: 1100px) {
+  body.pagina-ingreso .atlas-marco {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: min(100vw, calc(100vh * 311 / 432));
+    height: auto;
+    aspect-ratio: 311 / 432;
+    transform: translate(-50%, -50%);
+    filter: none;
   }
 
-  body.pagina-ingreso .atlas-escena {
-    display: none;
+  body.pagina-ingreso .atlas-figura {
+    shape-rendering: geometricPrecision;
+  }
+
+  body.pagina-ingreso .atlas-escena::before,
+  body.pagina-ingreso .atlas-escena::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    width: calc((100vw - min(100vw, 100vh * 311 / 432)) / 2);
+    pointer-events: none;
+  }
+
+  body.pagina-ingreso .atlas-escena::before {
+    left: 0;
+    background: linear-gradient(90deg, rgba(12, 12, 18, 0.9), rgba(12, 12, 18, 0));
+  }
+
+  body.pagina-ingreso .atlas-escena::after {
+    right: 0;
+    background: linear-gradient(270deg, rgba(12, 12, 18, 0.9), rgba(12, 12, 18, 0));
+  }
+
+  body.pagina-ingreso main {
+    justify-content: flex-end;
+    padding-bottom: 4vh;
+  }
+}
+
+@media (max-width: 700px) {
+  body.pagina-ingreso main {
+    width: 100%;
+    padding: 1.6rem 1.1rem;
   }
 }
 

@@ -1,5 +1,5 @@
 // Publica las páginas, lee los formularios y consulta MySQL.
-// Al ingresar, la sesión guarda id_usuario y rol.
+// Al ingresar, la sesión guarda id_usuario, rol y nombre.
 const express = require('express');
 const session = require('express-session');
 const mysql = require('mysql2/promise');
@@ -13,7 +13,7 @@ const puerto = 3000;
 // Lee los campos que envía un formulario.
 app.use(express.urlencoded({ extended: false }));
 
-// Prepara la sesión. No guarda id ni rol hasta que alguien ingrese.
+// Prepara la sesión. No guarda id, rol ni nombre hasta que alguien ingrese.
 app.use(session({
   secret: 'atlas-sesion',
   resave: false,
@@ -50,6 +50,42 @@ app.use((req, res, next) => {
   next();
 });
 
+// En el encabezado, el rol queda con el nombre de quien entró.
+app.use((req, res, next) => {
+  const rol = req.session && req.session.rol;
+  const nombre = req.session && req.session.nombre;
+  if (!rol || !nombre) {
+    next();
+    return;
+  }
+  const etiqueta = rol.charAt(0).toUpperCase() + rol.slice(1);
+  const marca = '<p>' + etiqueta + '</p>';
+  const puesto = '<p>' + etiqueta + ': ' + texto(nombre) + '</p>';
+  const enviar = res.send.bind(res);
+  res.send = (cuerpo) => {
+    if (typeof cuerpo === 'string') {
+      cuerpo = cuerpo.replace(marca, puesto);
+      if (cuerpo.includes('</body>') && !cuerpo.includes('/js/atlas-tablas.js')) {
+        cuerpo = cuerpo.replace('</body>', '<script src="/js/atlas-tablas.js"></script></body>');
+      }
+    }
+    return enviar(cuerpo);
+  };
+  const enviarArchivo = res.sendFile.bind(res);
+  res.sendFile = (ruta, opciones, callback) => {
+    if (!String(ruta).endsWith('.html')) return enviarArchivo(ruta, opciones, callback);
+    fs.readFile(ruta, 'utf8', (error, html) => {
+      if (error) {
+        const aviso = typeof opciones === 'function' ? opciones : callback;
+        if (typeof aviso === 'function') aviso(error);
+        return;
+      }
+      res.send(html);
+    });
+  };
+  next();
+});
+
 // Abre el alta de practicante con la lista de entrenadores.
 // Va antes de los archivos fijos: si no, el desplegable sale vacío.
 app.get('/administrador/alta-practicante.html', async (req, res) => {
@@ -72,9 +108,64 @@ app.get('/administrador/cobro.html', async (req, res) => {
 // Abre las fichas con los datos de practicantes y entrenadores.
 app.get('/administrador/fichas.html', async (req, res) => {
   try {
-    await paginaFichas(res);
+    const avisos = {
+      baja: 'Quedó inactivo.',
+      alta: 'Quedó activo.',
+      sacado: 'Quedó sacado.',
+      falta: 'Ese horario no está.'
+    };
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    await paginaFichas(req, res, aviso);
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Pasa la ficha a activa o inactiva. Al dar de baja, el horario fijo se suelta.
+app.post('/administrador/fichas/estado', async (req, res) => {
+  const idPracticante = Number(req.body.id_practicante);
+  const estado = String(req.body.estado || '');
+  if (!Number.isInteger(idPracticante) || idPracticante <= 0 || (estado !== 'activo' && estado !== 'inactivo')) {
+    res.redirect(303, '/administrador/fichas.html');
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'UPDATE PRACTICANTE SET estado = ? WHERE id_practicante = ?',
+      [estado, idPracticante]
+    );
+    if (resultado.affectedRows === 0) {
+      res.redirect(303, '/administrador/fichas.html');
+      return;
+    }
+    await soltarHorariosFijos();
+    res.redirect(303, '/administrador/fichas.html?aviso=' + (estado === 'inactivo' ? 'baja' : 'alta'));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Saca un rango de un entrenador. Pide confirmación antes de sacarlo.
+app.post('/administrador/fichas/turno', async (req, res) => {
+  const idEntrenador = Number(req.body.id_entrenador);
+  const rango = rangoPedido(req.body);
+  if (req.body.confirmar !== 'si' || !Number.isInteger(idEntrenador) || idEntrenador <= 0 || !rango) {
+    res.redirect(303, '/administrador/fichas.html');
+    return;
+  }
+  try {
+    const [entrenadores] = await base.query(
+      'SELECT id_entrenador FROM ENTRENADOR WHERE id_entrenador = ?',
+      [idEntrenador]
+    );
+    if (entrenadores.length === 0) {
+      res.redirect(303, '/administrador/fichas.html');
+      return;
+    }
+    const sacados = await sacarTurnos(idEntrenador, rango.dia, rango.horas);
+    res.redirect(303, '/administrador/fichas.html?aviso=' + (sacados === 0 ? 'falta' : 'sacado'));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
   }
 });
 
@@ -112,7 +203,9 @@ app.get('/entrenador/rutina.html', async (req, res) => {
 // Abre la asignación con las rutinas y los practicantes de la sesión.
 app.get('/entrenador/asignacion.html', async (req, res) => {
   try {
-    await paginaAsignacion(req, res, '');
+    const avisos = { sacada: 'Quedó sacada.' };
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    await paginaAsignacion(req, res, aviso);
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
   }
@@ -121,7 +214,12 @@ app.get('/entrenador/asignacion.html', async (req, res) => {
 // Abre la agenda con los turnos del entrenador de la sesión.
 app.get('/entrenador/agenda.html', async (req, res) => {
   try {
-    await paginaAgenda(req, res, '');
+    const avisos = {
+      sacado: 'Quedó sacado.',
+      falta: 'Ese horario no está.'
+    };
+    const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
+    await paginaAgenda(req, res, aviso);
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
   }
@@ -134,8 +232,11 @@ app.get('/entrenador/solicitudes.html', async (req, res) => {
       aceptada: 'Quedó aceptada.',
       rechazada: 'Quedó rechazada.',
       lleno: 'No hay lugar. El pedido no cambió.',
+      ocupada: 'Esa hora ya la tiene.',
       ya: 'Ese pedido ya estaba en ese estado.',
-      ajena: 'Ese pedido no es de este entrenador.'
+      ajena: 'Ese pedido no es de este entrenador.',
+      sin_cuota: 'Falta la cuota de este mes.',
+      inactivo: 'La ficha está inactiva.'
     };
     const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
     await paginaSolicitudes(req, res, aviso);
@@ -156,7 +257,15 @@ app.get('/practicante/horarios.html', async (req, res) => {
     const avisos = {
       solicitado: 'La solicitud quedó pendiente.',
       duplicado: 'Ya tenés una solicitud pendiente o aceptada para este turno.',
-      invalido: 'El turno seleccionado no es válido.'
+      ocupado: 'Esa hora ya la tenés.',
+      invalido: 'El turno seleccionado no es válido.',
+      sin_cuota: 'Falta la cuota de este mes.',
+      inactivo: 'La ficha está inactiva.',
+      recuperado: 'Quedó para hoy a esa hora.',
+      sin_lugar: 'Ese horario ya no tiene lugar.',
+      sin_tarde: 'No hay un horario más tarde.',
+      ocupada: 'Esa hora ya la tenés.',
+      ya_hoy: 'Ese horario de hoy ya fue cambiado.'
     };
 
     const aviso = Object.hasOwn(avisos, req.query.aviso)
@@ -184,15 +293,19 @@ app.get('/practicante/consulta.html', (req, res) => {
   res.redirect(303, '/practicante/menu.html' + (aviso === '' ? '' : '?aviso=' + aviso));
 });
 
-// Abre el inicio del administrador con la cuota, el mes, las clases y las consultas.
+// Abre el inicio del administrador con la cuota, el mes, las clases y su conversación con el entrenador.
 app.get('/administrador/menu.html', async (req, res) => {
   try {
     const avisos = {
-      borrada: 'La consulta quedó borrada.',
-      ajena: 'Esa consulta no está.'
+      enviado: 'El mensaje quedó guardado.',
+      vacio: 'Falta el mensaje.',
+      ajena: 'Ese entrenador no está.',
+      borrada: 'El mensaje quedó borrado.'
     };
     const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
-    await paginaMenuAdministrador(res, aviso);
+    const pedido = Number(req.query.chat);
+    const chat = Number.isInteger(pedido) && pedido > 0 ? pedido : 0;
+    await paginaMenuAdministrador(req, res, aviso, chat);
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
   }
@@ -205,12 +318,18 @@ app.get('/entrenador/menu.html', async (req, res) => {
       guardada: 'Quedó guardada.',
       falta: 'Falta la respuesta.',
       ajena: 'Esa consulta no es de este entrenador.',
-      borrada: 'La consulta quedó borrada.'
+      borrada: 'La consulta quedó borrada.',
+      enviado: 'El mensaje quedó guardado.',
+      vacio: 'Falta el mensaje.',
+      ajeno: 'Esa conversación no es de este entrenador.',
+      quitado: 'El mensaje quedó borrado.'
     };
     const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
     const pedido = Number(req.query.chat);
     const chat = Number.isInteger(pedido) && pedido > 0 ? pedido : 0;
-    await paginaMenuEntrenador(req, res, aviso, chat);
+    const pedidoAdmin = Number(req.query.con);
+    const con = Number.isInteger(pedidoAdmin) && pedidoAdmin > 0 ? pedidoAdmin : 0;
+    await paginaMenuEntrenador(req, res, aviso, chat, con);
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + texto(error.message) + '</p>');
   }
@@ -258,6 +377,19 @@ function texto(valor) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+// Muestra la alimentación y el descanso de una rutina como consejo.
+// Si los dos están vacíos, no agrega nada.
+function consejosRutina(alimentacion, descanso) {
+  const comida = String(alimentacion || '').trim();
+  const pausa = String(descanso || '').trim();
+  if (comida === '' && pausa === '') return '';
+  let html = '';
+  if (comida !== '') html += '<p>Alimentación: ' + texto(comida) + '</p>';
+  if (pausa !== '') html += '<p>Descanso y cuidado: ' + texto(pausa) + '</p>';
+  html += '<p>Son consejos. No son una indicación médica. Para asesorarte correctamente, consultá a un especialista médico.</p>';
+  return html;
 }
 
 // Dibujo de cada ejercicio común. El que carga un entrenador no tiene imagen.
@@ -416,7 +548,8 @@ function periodoMes(valor) {
 }
 
 // Arma las fichas de practicantes y entrenadores.
-async function paginaFichas(res) {
+async function paginaFichas(req, res, aviso) {
+  await soltarHorariosFijos();
   let pagina = fs.readFileSync(
     path.join(paginas, 'administrador', 'fichas.html'),
     'utf8'
@@ -468,12 +601,16 @@ async function paginaFichas(res) {
         '<td>' + texto(fila.estado) + '</td>' +
         '<td>' + (turnos || 'Sin turno aceptado') + '</td>' +
         '<td>' + (fila.cuota_al_dia ? 'Sí' : 'No') + '</td>' +
+        '<td><form method="post" action="/administrador/fichas/estado">' +
+        '<input type="hidden" name="id_practicante" value="' + fila.id_practicante + '">' +
+        '<input type="hidden" name="estado" value="' + (fila.estado === 'activo' ? 'inactivo' : 'activo') + '">' +
+        '<button type="submit">' + (fila.estado === 'activo' ? 'Dar de baja' : 'Activar') + '</button></form></td>' +
       '</tr>';
   }
 
   if (practicantes.length === 0) {
     filasPracticantes =
-      '<tr><td colspan="4">No hay practicantes registrados.</td></tr>';
+      '<tr><td colspan="5">No hay practicantes registrados.</td></tr>';
   }
 
   pagina = pagina.replace(
@@ -508,6 +645,8 @@ async function paginaFichas(res) {
   `);
 
   let filasEntrenadores = '';
+  let opcionesEntrenador = '<option value="">Elegir entrenador</option>';
+  const elegido = String(req.query.id_entrenador || '');
 
   for (const fila of entrenadores) {
     const turnos = horarios
@@ -522,6 +661,10 @@ async function paginaFichas(res) {
         '<td>' + (turnos || 'Sin horarios') + '</td>' +
         '<td>' + fila.cantidad_practicantes + '</td>' +
       '</tr>';
+    opcionesEntrenador +=
+      '<option value="' + fila.id_entrenador + '"' +
+      (elegido === String(fila.id_entrenador) ? ' selected' : '') + '>' +
+      texto(fila.nombre) + '</option>';
   }
 
   if (entrenadores.length === 0) {
@@ -536,7 +679,35 @@ async function paginaFichas(res) {
     '</tbody>'
   );
 
-  res.send(pagina);
+  pagina = pagina.replace(
+    '<select id="entrenador-sacar" name="id_entrenador" required></select>',
+    '<select id="entrenador-sacar" name="id_entrenador" required>' + opcionesEntrenador + '</select>'
+  );
+  let confirmar = '';
+  if (req.query.sacar === '1') {
+    const rango = rangoPedido(req.query);
+    const entrenador = entrenadores.find((fila) => String(fila.id_entrenador) === elegido);
+    if (!rango || !entrenador) {
+      aviso = aviso || 'Faltan entrenador, día o horario.';
+    } else {
+      confirmar =
+        '<form method="post" action="/administrador/fichas/turno">' +
+        '<input type="hidden" name="confirmar" value="si">' +
+        '<input type="hidden" name="id_entrenador" value="' + entrenador.id_entrenador + '">' +
+        '<input type="hidden" name="dia" value="' + texto(rango.dia) + '">' +
+        '<input type="hidden" name="desde" value="' + texto(rango.desde) + '">' +
+        '<input type="hidden" name="hasta" value="' + texto(rango.hasta) + '">' +
+        '<p>¿Sacás el horario de ' + texto(entrenador.nombre) + ', ' + texto(fraseRango(rango)) + '?</p>' +
+        '<button type="submit">Confirmar</button></form>' +
+        '<form method="get" action="/administrador/fichas.html"><button type="submit">Volver</button></form>';
+    }
+  }
+  pagina = pagina.replace('<div id="confirmar-sacar"></div>', '<div id="confirmar-sacar">' + confirmar + '</div>');
+
+  res.send(pagina.replace(
+    '<p id="aviso"></p>',
+    '<p id="aviso">' + texto(aviso || '') + '</p>'
+  ));
 }
 
 // Arma el mes con la suma de cobros, la de pagos y la resta.
@@ -587,7 +758,7 @@ app.post('/ingreso', async (req, res) => {
   }
   try {
     const [filas] = await base.query(
-      'SELECT id_usuario, rol FROM USUARIO WHERE contrasena = ? AND (nombre = ? OR correo = ?)',
+      'SELECT id_usuario, rol, nombre FROM USUARIO WHERE contrasena = ? AND (nombre = ? OR correo = ?)',
       [contrasena, usuario, usuario]
     );
     if (filas.length === 0) {
@@ -600,6 +771,7 @@ app.post('/ingreso', async (req, res) => {
     }
     req.session.id_usuario = filas[0].id_usuario;
     req.session.rol = filas[0].rol;
+    req.session.nombre = filas[0].nombre;
     res.redirect('/' + filas[0].rol + '/menu.html');
   } catch (error) {
     res.status(500).send('<p>No se pudo leer la base. ' + error.message + '</p>');
@@ -975,14 +1147,23 @@ if (rutinas.length === 0) {
   res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
 }
 
-// Crea la rutina sin practicante. Alimentación y descanso quedan en la misma fila.
+// Crea la rutina sin practicante. Los consejos se guardan solo si el tick vino marcado.
 app.post('/entrenador/rutina', async (req, res) => {
   const nombre = String(req.body.nombre || '').trim();
-  const alimentacion = String(req.body.alimentacion || '').trim();
-  const descanso = String(req.body.descanso_cuidado || '').trim();
-  if (nombre === '' || nombre.length > 80 || alimentacion === '' || alimentacion.length > 255 || descanso === '' || descanso.length > 255) {
-    await paginaRutina(req, res, 'Faltan nombre, alimentación o descanso.');
+  const quiereConsejos = req.body.consejos === 'si';
+  let alimentacion = '';
+  let descanso = '';
+  if (nombre === '' || nombre.length > 80) {
+    await paginaRutina(req, res, 'Falta el nombre.');
     return;
+  }
+  if (quiereConsejos) {
+    alimentacion = String(req.body.alimentacion || '').trim();
+    descanso = String(req.body.descanso_cuidado || '').trim();
+    if (alimentacion === '' || alimentacion.length > 255 || descanso === '' || descanso.length > 255) {
+      await paginaRutina(req, res, 'Faltan la alimentación o el descanso.');
+      return;
+    }
   }
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
   if (idEntrenador === null) {
@@ -1162,7 +1343,7 @@ async function paginaAsignacion(req, res, aviso) {
     [idEntrenador]
   );
   const [asignaciones] = await base.query(
-    'SELECT u.nombre AS practicante, r.nombre AS rutina FROM ASIGNACION a ' +
+    'SELECT a.id_asignacion, u.nombre AS practicante, r.nombre AS rutina FROM ASIGNACION a ' +
     'JOIN RUTINA r ON r.id_rutina = a.id_rutina ' +
     'JOIN PRACTICANTE p ON p.id_practicante = a.id_practicante ' +
     'JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
@@ -1178,11 +1359,30 @@ async function paginaAsignacion(req, res, aviso) {
     opcionesPracticante += '<option value="' + fila.id_practicante + '">' + texto(fila.nombre) + '</option>';
   }
   let filas = '';
+  const confirmar = Number(req.query.sacar);
   for (const fila of asignaciones) {
-    filas += '<tr><td>' + texto(fila.practicante) + ' (' + texto(fila.rutina) + ')</td></tr>';
+    let accion = '';
+    if (confirmar === fila.id_asignacion) {
+      accion =
+        '<form method="post" action="/entrenador/asignacion/sacar">' +
+        '<input type="hidden" name="confirmar" value="si">' +
+        '<input type="hidden" name="id_asignacion" value="' + fila.id_asignacion + '">' +
+        '<p>¿Sacás ' + texto(fila.rutina) + ' de ' + texto(fila.practicante) + '?</p>' +
+        '<button type="submit">Confirmar</button></form>' +
+        '<form method="get" action="/entrenador/asignacion.html"><button type="submit">Volver</button></form>';
+    } else {
+      accion =
+        '<form method="get" action="/entrenador/asignacion.html">' +
+        '<input type="hidden" name="sacar" value="' + fila.id_asignacion + '">' +
+        '<button type="submit">Sacar</button></form>';
+    }
+    filas +=
+      '<tr><td>' + texto(fila.practicante) + '</td>' +
+      '<td>' + texto(fila.rutina) + '</td>' +
+      '<td>' + accion + '</td></tr>';
   }
   if (asignaciones.length === 0) {
-    filas = '<tr><td>No hay practicantes en las rutinas.</td></tr>';
+    filas = '<tr><td colspan="3">No hay practicantes en las rutinas.</td></tr>';
   }
   let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'asignacion.html'), 'utf8');
   pagina = pagina.replace(
@@ -1240,10 +1440,118 @@ app.post('/entrenador/asignacion', async (req, res) => {
   }
 });
 
+// Saca la rutina de un practicante. No anota el entrenamiento: eso queda al terminar la hora.
+app.post('/entrenador/asignacion/sacar', async (req, res) => {
+  const idAsignacion = Number(req.body.id_asignacion);
+  if (req.body.confirmar !== 'si' || !Number.isInteger(idAsignacion) || idAsignacion <= 0) {
+    const consulta = Number.isInteger(idAsignacion) && idAsignacion > 0 ? '?sacar=' + idAsignacion : '';
+    res.redirect(303, '/entrenador/asignacion.html' + consulta);
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaAsignacion(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'DELETE a FROM ASIGNACION a JOIN RUTINA r ON r.id_rutina = a.id_rutina ' +
+      'WHERE a.id_asignacion = ? AND r.id_entrenador = ?',
+      [idAsignacion, idEntrenador]
+    );
+    res.redirect(303, '/entrenador/asignacion.html?aviso=' + (resultado.affectedRows === 0 ? '' : 'sacada'));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
 const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+
+// Pasa una hora HH:MM a minutos. Si no tiene esa forma, devuelve null.
+function minutosHora(hora) {
+  const partes = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hora);
+  if (!partes) return null;
+  return Number(partes[1]) * 60 + Number(partes[2]);
+}
+
+// Arma una hora en punto por cada hora del rango. Hasta no se incluye.
+function horasDelRango(desde, hasta) {
+  const inicio = minutosHora(desde);
+  const fin = minutosHora(hasta);
+  if (inicio === null || fin === null || fin <= inicio) return [];
+  const horas = [];
+  for (let minuto = inicio; minuto < fin && horas.length < 18; minuto += 60) {
+    const hora = Math.floor(minuto / 60);
+    const resto = minuto % 60;
+    horas.push(String(hora).padStart(2, '0') + ':' + String(resto).padStart(2, '0'));
+  }
+  return horas;
+}
+
+// Devuelve la hora siguiente, en punto. Si pasa de las 23, devuelve vacío.
+function horaSiguiente(hora) {
+  const minuto = minutosHora(hora);
+  if (minuto === null || minuto + 60 >= 24 * 60) return '';
+  const total = minuto + 60;
+  return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+}
+
+// Lee día, desde y hasta. Hasta no entra. Si no sirve, devuelve null.
+function rangoPedido(origen) {
+  const dia = String(origen.dia || '');
+  const desde = String(origen.desde || '');
+  const hasta = String(origen.hasta || '');
+  const horas = horasDelRango(desde, hasta);
+  const inicio = minutosHora(desde);
+  const fin = minutosHora(hasta);
+  if ((dia !== 'todos' && !dias.includes(dia)) || horas.length === 0 || !desde.endsWith(':00') || !hasta.endsWith(':00')) return null;
+  if (fin - inicio > 18 * 60) return null;
+  return { dia, desde, hasta, horas };
+}
+
+// Arma la frase del rango. Todos los días no nombra un solo día.
+function fraseRango(rango) {
+  if (rango.dia === 'todos') return 'de ' + rango.desde + ' a ' + rango.hasta + ', todos los días';
+  return 'el ' + rango.dia + ' de ' + rango.desde + ' a ' + rango.hasta;
+}
+
+// Saca esas horas del entrenador. Los pedidos y las recuperaciones de esas horas salen con ellas.
+async function sacarTurnos(idEntrenador, dia, horas) {
+  const conexion = await base.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const marcas = horas.map(() => '?').join(', ');
+    const filtroDia = dia === 'todos' ? '' : ' AND dia = ?';
+    const parametros = dia === 'todos' ? [idEntrenador, ...horas] : [idEntrenador, ...horas, dia];
+    const [turnos] = await conexion.query(
+      'SELECT id_turno FROM TURNO WHERE id_entrenador = ? AND TIME_FORMAT(hora, \'%H:%i\') IN (' + marcas + ')' + filtroDia + ' FOR UPDATE',
+      parametros
+    );
+    const ids = turnos.map((fila) => fila.id_turno);
+    if (ids.length === 0) {
+      await conexion.rollback();
+      return 0;
+    }
+    const lista = ids.map(() => '?').join(', ');
+    await conexion.query(
+      'DELETE FROM RECUPERACION WHERE id_turno IN (' + lista + ') OR id_turno_recuperacion IN (' + lista + ')',
+      [...ids, ...ids]
+    );
+    await conexion.query('DELETE FROM SOLICITUD WHERE id_turno IN (' + lista + ')', ids);
+    await conexion.query('DELETE FROM TURNO WHERE id_turno IN (' + lista + ')', ids);
+    await conexion.commit();
+    return ids.length;
+  } catch (error) {
+    await conexion.rollback();
+    throw error;
+  } finally {
+    conexion.release();
+  }
+}
 
 // Arma la agenda con los turnos de este entrenador y el aviso.
 async function paginaAgenda(req, res, aviso) {
+  await soltarHorariosFijos();
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
   const [turnos] = await base.query(
     'SELECT t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.cupo, t.tipo, ' +
@@ -1255,31 +1563,114 @@ async function paginaAgenda(req, res, aviso) {
   let filas = '';
   for (const fila of turnos) {
     const lugares = fila.cupo - fila.aceptadas;
+    const siguiente = horaSiguiente(fila.hora);
+    const sacar = siguiente === ''
+      ? ''
+      : '<form method="get" action="/entrenador/agenda.html">' +
+        '<input type="hidden" name="sacar" value="1">' +
+        '<input type="hidden" name="dia" value="' + texto(fila.dia) + '">' +
+        '<input type="hidden" name="desde" value="' + texto(fila.hora) + '">' +
+        '<input type="hidden" name="hasta" value="' + siguiente + '">' +
+        '<button type="submit">Sacar</button></form>';
     filas +=
       '<tr><td>' + texto(fila.dia) + '</td>' +
       '<td>' + texto(fila.hora) + '</td>' +
       '<td>' + fila.cupo + '</td>' +
       '<td>' + texto(fila.tipo) + '</td>' +
       '<td>' + fila.aceptadas + '</td>' +
-      '<td>' + (lugares < 0 ? 0 : lugares) + '</td></tr>';
+      '<td>' + (lugares < 0 ? 0 : lugares) + '</td>' +
+      '<td>' + sacar + '</td></tr>';
   }
   if (turnos.length === 0) {
-    filas = '<tr><td colspan="6">No hay turnos de este entrenador.</td></tr>';
+    filas = '<tr><td colspan="7">No hay turnos de este entrenador.</td></tr>';
+  }
+  let confirmar = '';
+  if (req.query.sacar === '1') {
+    const rango = rangoPedido(req.query);
+    if (!rango) {
+      aviso = aviso || 'Faltan día o horario.';
+    } else {
+      confirmar =
+        '<form method="post" action="/entrenador/agenda/sacar">' +
+        '<input type="hidden" name="confirmar" value="si">' +
+        '<input type="hidden" name="dia" value="' + texto(rango.dia) + '">' +
+        '<input type="hidden" name="desde" value="' + texto(rango.desde) + '">' +
+        '<input type="hidden" name="hasta" value="' + texto(rango.hasta) + '">' +
+        '<p>¿Sacás ' + texto(fraseRango(rango)) + '?</p>' +
+        '<button type="submit">Confirmar</button></form>' +
+        '<form method="get" action="/entrenador/agenda.html"><button type="submit">Volver</button></form>';
+    }
   }
   let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'agenda.html'), 'utf8');
   pagina = pagina.replace('<tbody id="lista-turnos"></tbody>', '<tbody id="lista-turnos">' + filas + '</tbody>');
+  pagina = pagina.replace('<div id="confirmar-sacar"></div>', '<div id="confirmar-sacar">' + confirmar + '</div>');
   res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
 }
 
-// Guarda el turno del entrenador de la sesión. No acepta ni rechaza pedidos.
+// Guarda el rango del entrenador de la sesión. Cada hora queda en su turno.
+// Otro entrenador puede guardar las mismas horas.
 app.post('/entrenador/agenda', async (req, res) => {
   const dia = String(req.body.dia || '');
-  const hora = String(req.body.hora || '');
+  const desde = String(req.body.desde || '');
+  const hasta = String(req.body.hasta || '');
   const cupo = Number(req.body.cupo);
   const tipo = String(req.body.tipo || '');
-  const horaValida = /^([01]\d|2[0-3]):[0-5]\d$/.test(hora);
-  if (!dias.includes(dia) || !horaValida || !Number.isInteger(cupo) || cupo < 1 || (tipo !== 'libre' && tipo !== 'con entrenador')) {
-    await paginaAgenda(req, res, 'Faltan día, hora, cupo o tipo.');
+  const horas = horasDelRango(desde, hasta);
+  const inicio = minutosHora(desde);
+  const fin = minutosHora(hasta);
+  if (!dias.includes(dia) || horas.length === 0 || !Number.isInteger(cupo) || cupo < 1 || (tipo !== 'libre' && tipo !== 'con entrenador')) {
+    await paginaAgenda(req, res, 'Faltan día, horario, cupo o tipo.');
+    return;
+  }
+  if (!desde.endsWith(':00') || !hasta.endsWith(':00')) {
+    await paginaAgenda(req, res, 'Las horas se toman en punto.');
+    return;
+  }
+  if (fin - inicio > 18 * 60) {
+    await paginaAgenda(req, res, 'El rango es demasiado largo.');
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null) {
+    await paginaAgenda(req, res, 'Esta sesión no tiene entrenador.');
+    return;
+  }
+  const conexion = await base.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const marcas = horas.map(() => '?').join(', ');
+    const [existentes] = await conexion.query(
+      'SELECT TIME_FORMAT(hora, \'%H:%i\') AS hora FROM TURNO WHERE id_entrenador = ? AND dia = ? AND TIME_FORMAT(hora, \'%H:%i\') IN (' + marcas + ') FOR UPDATE',
+      [idEntrenador, dia, ...horas]
+    );
+    const ya = new Set(existentes.map((fila) => fila.hora));
+    for (const hora of horas) {
+      if (ya.has(hora)) continue;
+      await conexion.query(
+        'INSERT INTO TURNO (id_entrenador, dia, hora, cupo, tipo) VALUES (?, ?, ?, ?, ?)',
+        [idEntrenador, dia, hora, cupo, tipo]
+      );
+    }
+    await conexion.commit();
+    const nuevas = horas.length - ya.size;
+    const aviso = nuevas === 0 ? 'Esas horas ya están en tu agenda.' : (ya.size === 0 ? 'Quedó guardado.' : 'Quedó guardado. Algunas horas ya estaban.');
+    await paginaAgenda(req, res, aviso);
+  } catch (error) {
+    await conexion.rollback();
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  } finally {
+    conexion.release();
+  }
+});
+
+// Saca un rango del entrenador de la sesión. Pide confirmación antes de sacarlo.
+app.post('/entrenador/agenda/sacar', async (req, res) => {
+  const rango = rangoPedido(req.body);
+  if (req.body.confirmar !== 'si' || !rango) {
+    const consulta = rango
+      ? '?sacar=1&dia=' + encodeURIComponent(rango.dia) + '&desde=' + encodeURIComponent(rango.desde) + '&hasta=' + encodeURIComponent(rango.hasta)
+      : '';
+    res.redirect(303, '/entrenador/agenda.html' + consulta);
     return;
   }
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
@@ -1288,11 +1679,8 @@ app.post('/entrenador/agenda', async (req, res) => {
     return;
   }
   try {
-    await base.query(
-      'INSERT INTO TURNO (id_entrenador, dia, hora, cupo, tipo) VALUES (?, ?, ?, ?, ?)',
-      [idEntrenador, dia, hora, cupo, tipo]
-    );
-    await paginaAgenda(req, res, 'Quedó guardado.');
+    const sacados = await sacarTurnos(idEntrenador, rango.dia, rango.horas);
+    res.redirect(303, '/entrenador/agenda.html?aviso=' + (sacados === 0 ? 'falta' : 'sacado'));
   } catch (error) {
     res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
   }
@@ -1300,17 +1688,19 @@ app.post('/entrenador/agenda', async (req, res) => {
 
 // Muestra los turnos y pedidos del practicante de la sesión.
 async function paginaHorariosPracticante(req, res, aviso) {
+  await soltarHorariosFijos();
   let pagina = fs.readFileSync(
     path.join(paginas, 'practicante', 'horarios.html'),
     'utf8'
   );
 
-  // Lee los turnos del entrenador a cargo. Los lugares son el cupo menos las aceptadas.
+  // Lee los turnos de todos los entrenadores. Los lugares son el cupo menos las aceptadas.
   const [turnos] = await base.query(`
     SELECT
       t.id_turno,
       t.dia,
       TIME_FORMAT(t.hora, '%H:%i') AS hora,
+      u.nombre AS entrenador,
       t.tipo,
       GREATEST(t.cupo - (
         SELECT COUNT(*)
@@ -1324,12 +1714,23 @@ async function paginaHorariosPracticante(req, res, aviso) {
         WHERE s.id_turno = t.id_turno
           AND s.id_practicante = p.id_practicante
           AND s.estado IN ('pendiente', 'aceptada')
-      ) AS solicitado
+      ) AS solicitado,
+      EXISTS (
+        SELECT 1
+        FROM SOLICITUD s
+        JOIN TURNO otro ON otro.id_turno = s.id_turno
+        WHERE s.id_practicante = p.id_practicante
+          AND s.estado IN ('pendiente', 'aceptada')
+          AND otro.dia = t.dia
+          AND otro.hora = t.hora
+          AND otro.id_turno <> t.id_turno
+      ) AS ocupado
     FROM TURNO t
-    JOIN PRACTICANTE p ON p.id_entrenador = t.id_entrenador
-    WHERE p.id_usuario = ?
+    JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador
+    JOIN USUARIO u ON u.id_usuario = e.id_usuario
+    JOIN PRACTICANTE p ON p.id_usuario = ?
     ORDER BY FIELD(t.dia, 'lunes', 'martes', 'miercoles',
-      'jueves', 'viernes', 'sabado', 'domingo'), t.hora
+      'jueves', 'viernes', 'sabado', 'domingo'), t.hora, u.nombre
   `, [req.session.id_usuario]);
 
   let filasTurnos = '';
@@ -1337,16 +1738,19 @@ async function paginaHorariosPracticante(req, res, aviso) {
   for (const fila of turnos) {
     const boton = fila.solicitado
       ? 'Ya solicitado'
-      : '<form method="post" action="/practicante/horarios">' +
+      : (fila.ocupado
+        ? 'Ya tenés esta hora'
+        : '<form method="post" action="/practicante/horarios">' +
           '<input type="hidden" name="id_turno" value="' +
           fila.id_turno + '">' +
           '<button type="submit">Pedir</button>' +
-        '</form>';
+        '</form>');
 
     filasTurnos +=
       '<tr>' +
         '<td>' + texto(fila.dia) + '</td>' +
         '<td>' + texto(fila.hora) + '</td>' +
+        '<td>' + texto(fila.entrenador) + '</td>' +
         '<td>' + texto(fila.tipo) + '</td>' +
         '<td>' + fila.lugares + '</td>' +
         '<td>' + boton + '</td>' +
@@ -1354,7 +1758,7 @@ async function paginaHorariosPracticante(req, res, aviso) {
   }
 
   if (turnos.length === 0) {
-    filasTurnos = '<tr><td colspan="5">No hay turnos disponibles.</td></tr>';
+    filasTurnos = '<tr><td colspan="6">No hay turnos disponibles.</td></tr>';
   }
 
   // Lee los pedidos de esta sesión, del más nuevo al más viejo.
@@ -1362,9 +1766,12 @@ async function paginaHorariosPracticante(req, res, aviso) {
     SELECT
       t.dia,
       TIME_FORMAT(t.hora, '%H:%i') AS hora,
+      u.nombre AS entrenador,
       s.estado
     FROM SOLICITUD s
     JOIN TURNO t ON t.id_turno = s.id_turno
+    JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador
+    JOIN USUARIO u ON u.id_usuario = e.id_usuario
     JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante
     WHERE p.id_usuario = ?
     ORDER BY s.id_solicitud DESC
@@ -1377,12 +1784,13 @@ async function paginaHorariosPracticante(req, res, aviso) {
       '<tr>' +
         '<td>' + texto(fila.dia) + '</td>' +
         '<td>' + texto(fila.hora) + '</td>' +
+        '<td>' + texto(fila.entrenador) + '</td>' +
         '<td>' + texto(fila.estado) + '</td>' +
       '</tr>';
   }
 
   if (pedidos.length === 0) {
-    filasPedidos = '<tr><td colspan="3">No hay solicitudes realizadas.</td></tr>';
+    filasPedidos = '<tr><td colspan="4">No hay solicitudes realizadas.</td></tr>';
   }
 
   pagina = pagina.replace(
@@ -1394,6 +1802,69 @@ async function paginaHorariosPracticante(req, res, aviso) {
     '<tbody id="lista-pedidos"></tbody>',
     () => '<tbody id="lista-pedidos">' + filasPedidos + '</tbody>'
   );
+
+  const dia = diaDeHoy();
+  const [fijosHoy] = await base.query(
+    'SELECT p.id_practicante, t.id_turno, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, u.nombre AS entrenador FROM SOLICITUD s ' +
+    'JOIN TURNO t ON t.id_turno = s.id_turno JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador ' +
+    'JOIN USUARIO u ON u.id_usuario = e.id_usuario JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+    'WHERE p.id_usuario = ? AND s.estado = \'aceptada\' AND t.dia = ? ORDER BY t.hora',
+    [req.session.id_usuario, dia]
+  );
+  const [yaHoy] = await base.query(
+    'SELECT r.id_turno, TIME_FORMAT(tr.hora, \'%H:%i\') AS hora, r.motivo FROM RECUPERACION r ' +
+    'JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion ' +
+    'JOIN PRACTICANTE p ON p.id_practicante = r.id_practicante ' +
+    'WHERE p.id_usuario = ? AND r.fecha = CURDATE()',
+    [req.session.id_usuario]
+  );
+  const [ocupadasHoy] = await base.query(
+    'SELECT TIME_FORMAT(t.hora, \'%H:%i\') AS hora FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+    'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+    'WHERE p.id_usuario = ? AND s.estado IN (\'pendiente\', \'aceptada\') AND t.dia = ?',
+    [req.session.id_usuario, dia]
+  );
+  const tomadas = new Set(ocupadasHoy.map((fila) => fila.hora));
+  let hoyHtml = '<p>Hoy no te toca un horario.</p>';
+  if (fijosHoy.length > 0) {
+    hoyHtml = '';
+    for (const fijo of fijosHoy) {
+      const hecho = yaHoy.find((fila) => fila.id_turno === fijo.id_turno);
+      if (hecho) {
+        hoyHtml += '<p>' + texto(fijo.hora) + ' pasa a las ' + texto(hecho.hora) + '. ' + texto(hecho.motivo) + '</p>';
+        continue;
+      }
+      const [despues] = await base.query(
+        'SELECT t.id_turno, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.cupo, ' +
+        '(SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = t.id_turno AND s.estado = \'aceptada\') AS aceptadas, ' +
+        '(SELECT COUNT(*) FROM RECUPERACION r WHERE r.id_turno = t.id_turno AND r.fecha = CURDATE()) AS se_van, ' +
+        '(SELECT COUNT(*) FROM RECUPERACION r WHERE r.id_turno_recuperacion = t.id_turno AND r.fecha = CURDATE()) AS llegan ' +
+        'FROM TURNO t JOIN TURNO fijo ON fijo.id_turno = ? ' +
+        'WHERE t.id_entrenador = fijo.id_entrenador AND t.dia = fijo.dia AND t.hora > fijo.hora ORDER BY t.hora',
+        [fijo.id_turno]
+      );
+      const libres = despues.filter((fila) => fila.cupo - fila.aceptadas + Number(fila.se_van) - Number(fila.llegan) > 0 && !tomadas.has(fila.hora));
+      if (libres.length === 0) {
+        hoyHtml += '<p>' + texto(fijo.hora) + '. No hay un horario más tarde.</p>';
+        continue;
+      }
+      let opciones = '';
+      for (const fila of libres) {
+        opciones += '<option value="' + fila.id_turno + '">' + texto(fila.hora) + '</option>';
+      }
+      hoyHtml +=
+        '<form method="post" action="/practicante/recuperacion">' +
+        '<input type="hidden" name="id_turno" value="' + fijo.id_turno + '">' +
+        '<p>' + texto(fijo.hora) + '. ' + texto(fijo.entrenador) + '</p>' +
+        '<p><label for="motivo-' + fijo.id_turno + '">Motivo</label>' +
+        '<input id="motivo-' + fijo.id_turno + '" name="motivo" type="text" maxlength="255" required></p>' +
+        '<p><label for="hora-' + fijo.id_turno + '">Horario</label>' +
+        '<select id="hora-' + fijo.id_turno + '" name="id_turno_recuperacion">' + opciones + '</select></p>' +
+        '<button type="submit">Recuperar</button></form>';
+    }
+  }
+
+  pagina = pagina.replace('<div id="hoy"></div>', '<div id="hoy">' + hoyHtml + '</div>');
 
   res.send(pagina.replace(
     '<p id="aviso"></p>',
@@ -1413,7 +1884,11 @@ app.post('/practicante/horarios', async (req, res) => {
 
   try {
     const [practicantes] = await base.query(
-      'SELECT id_practicante, id_entrenador FROM PRACTICANTE WHERE id_usuario = ?',
+      'SELECT p.id_practicante, p.id_entrenador, p.estado, EXISTS (' +
+      'SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' ' +
+      'AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
+      'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) AS cuota ' +
+      'FROM PRACTICANTE p WHERE p.id_usuario = ?',
       [req.session.id_usuario]
     );
 
@@ -1423,10 +1898,18 @@ app.post('/practicante/horarios', async (req, res) => {
     }
 
     const practicante = practicantes[0];
+    if (practicante.estado === 'inactivo') {
+      res.redirect(303, destino + 'inactivo');
+      return;
+    }
+    if (!practicante.cuota) {
+      res.redirect(303, destino + 'sin_cuota');
+      return;
+    }
 
     const [turnos] = await base.query(
-      'SELECT id_turno FROM TURNO WHERE id_turno = ? AND id_entrenador = ?',
-      [idTurno, practicante.id_entrenador]
+      'SELECT id_turno, dia, hora FROM TURNO WHERE id_turno = ?',
+      [idTurno]
     );
 
     if (turnos.length === 0) {
@@ -1448,6 +1931,18 @@ app.post('/practicante/horarios', async (req, res) => {
       return;
     }
 
+    // La misma hora con otro entrenador no se puede pedir: no entrena en dos lugares a la vez.
+    const [cruce] = await base.query(
+      'SELECT 1 FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'WHERE s.id_practicante = ? AND s.estado IN (\'pendiente\', \'aceptada\') ' +
+      'AND t.dia = ? AND t.hora = ? AND t.id_turno <> ?',
+      [practicante.id_practicante, turnos[0].dia, turnos[0].hora, idTurno]
+    );
+    if (cruce.length > 0) {
+      res.redirect(303, destino + 'ocupado');
+      return;
+    }
+
     await base.query(
       'INSERT INTO SOLICITUD (id_practicante, id_turno, estado) VALUES (?, ?, ?)',
       [practicante.id_practicante, idTurno, 'pendiente']
@@ -1461,8 +1956,87 @@ app.post('/practicante/horarios', async (req, res) => {
     );
   }
 });
+
+// Guarda el cambio de hoy. El horario fijo queda aceptado.
+app.post('/practicante/recuperacion', async (req, res) => {
+  const idTurno = Number(req.body.id_turno);
+  const idNuevo = Number(req.body.id_turno_recuperacion);
+  const motivo = String(req.body.motivo || '').trim();
+  const destino = '/practicante/horarios.html?aviso=';
+  if (!Number.isInteger(idTurno) || idTurno <= 0 || !Number.isInteger(idNuevo) || idNuevo <= 0 || motivo === '' || motivo.length > 255) {
+    res.redirect(303, destino + 'invalido');
+    return;
+  }
+  const conexion = await base.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [fijo] = await conexion.query(
+      'SELECT s.id_practicante, t.id_entrenador, t.dia, t.hora FROM SOLICITUD s ' +
+      'JOIN TURNO t ON t.id_turno = s.id_turno JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+      'WHERE s.id_turno = ? AND s.estado = \'aceptada\' AND p.id_usuario = ? AND t.dia = ? FOR UPDATE',
+      [idTurno, req.session.id_usuario, diaDeHoy()]
+    );
+    if (fijo.length === 0) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'invalido');
+      return;
+    }
+    const [ya] = await conexion.query(
+      'SELECT id_recuperacion FROM RECUPERACION WHERE id_practicante = ? AND id_turno = ? AND fecha = CURDATE()',
+      [fijo[0].id_practicante, idTurno]
+    );
+    if (ya.length > 0) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'ya_hoy');
+      return;
+    }
+    const [nuevo] = await conexion.query(
+      'SELECT id_turno, cupo, hora FROM TURNO WHERE id_turno = ? AND id_entrenador = ? AND dia = ? AND hora > ? FOR UPDATE',
+      [idNuevo, fijo[0].id_entrenador, fijo[0].dia, fijo[0].hora]
+    );
+    if (nuevo.length === 0) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'sin_tarde');
+      return;
+    }
+    const [cruce] = await conexion.query(
+      'SELECT 1 FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'WHERE s.id_practicante = ? AND s.estado IN (\'pendiente\', \'aceptada\') AND t.dia = ? AND t.hora = ? AND s.id_turno <> ?',
+      [fijo[0].id_practicante, fijo[0].dia, nuevo[0].hora, idTurno]
+    );
+    if (cruce.length > 0) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'ocupada');
+      return;
+    }
+    const [ocupados] = await conexion.query(
+      'SELECT (SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = ? AND s.estado = \'aceptada\') ' +
+      '- (SELECT COUNT(*) FROM RECUPERACION r WHERE r.id_turno = ? AND r.fecha = CURDATE()) ' +
+      '+ (SELECT COUNT(*) FROM RECUPERACION r WHERE r.id_turno_recuperacion = ? AND r.fecha = CURDATE()) AS n',
+      [idNuevo, idNuevo, idNuevo]
+    );
+    if (Number(ocupados[0].n) >= nuevo[0].cupo) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'sin_lugar');
+      return;
+    }
+    await conexion.query(
+      'INSERT INTO RECUPERACION (id_practicante, id_turno, id_turno_recuperacion, fecha, motivo) VALUES (?, ?, ?, CURDATE(), ?)',
+      [fijo[0].id_practicante, idTurno, idNuevo, motivo]
+    );
+    await conexion.commit();
+    res.redirect(303, destino + 'recuperado');
+  } catch (error) {
+    await conexion.rollback();
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  } finally {
+    conexion.release();
+  }
+});
+
 // Muestra las rutinas asignadas al practicante de la sesión.
 async function paginaRutinaPracticante(req, res) {
+  await cerrarRutinasDelDia();
   let pagina = fs.readFileSync(
     path.join(paginas, 'practicante', 'rutina.html'),
     'utf8'
@@ -1542,8 +2116,7 @@ async function paginaRutinaPracticante(req, res) {
           '</thead>' +
           '<tbody>' + filas + '</tbody>' +
         '</table>' +
-        '<p>Alimentación: ' + texto(rutina.alimentacion) + '</p>' +
-        '<p>Descanso y cuidado: ' + texto(rutina.descanso_cuidado) + '</p>' +
+        consejosRutina(rutina.alimentacion, rutina.descanso_cuidado) +
       '</section>';
   }
 
@@ -1552,6 +2125,12 @@ async function paginaRutinaPracticante(req, res) {
     '<p id="sin-rutina">No hay una rutina asignada.</p>',
     () => contenido
   );
+  const [practicante] = await base.query(
+    'SELECT id_practicante FROM PRACTICANTE WHERE id_usuario = ?',
+    [req.session.id_usuario]
+  );
+  const semana = practicante.length === 0 ? '' : await semanaEntrenada(practicante[0].id_practicante);
+  pagina = pagina.replace('<div id="semana-entrenada"></div>', '<div id="semana-entrenada">' + semana + '</div>');
 
   res.send(pagina);
 }
@@ -1649,34 +2228,55 @@ app.post('/practicante/consulta', async (req, res) => {
   }
 });
 
-// Arma la lista de pedidos de este entrenador y el aviso de cupo.
+// Arma la lista de pedidos pendientes de este entrenador.
+// Aceptar o rechazar primero pide confirmación. Lo ya decidido no se lista.
 async function paginaSolicitudes(req, res, aviso) {
+  await soltarHorariosFijos();
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  const confirmar = Number(req.query.confirmar);
+  const accion = req.query.accion === 'rechazar' ? 'rechazar' : 'aceptar';
   const [pedidos] = await base.query(
-    'SELECT s.id_solicitud, s.estado, u.nombre, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora ' +
+    'SELECT s.id_solicitud, u.nombre, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora ' +
     'FROM SOLICITUD s ' +
     'JOIN TURNO t ON t.id_turno = s.id_turno ' +
     'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
     'JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
-    'WHERE t.id_entrenador = ? ' +
-    'ORDER BY FIELD(s.estado, \'pendiente\', \'aceptada\', \'rechazada\'), s.id_solicitud DESC',
+    'WHERE t.id_entrenador = ? AND s.estado = \'pendiente\' ' +
+    'ORDER BY s.id_solicitud DESC',
     [idEntrenador]
   );
   let filas = '';
   for (const fila of pedidos) {
     const oculto = '<input type="hidden" name="id_solicitud" value="' + fila.id_solicitud + '">';
+    let acciones = '';
+    if (confirmar === fila.id_solicitud) {
+      const pregunta = accion === 'rechazar' ? '¿Rechazás este pedido?' : '¿Aceptás este pedido?';
+      const ruta = accion === 'rechazar' ? '/entrenador/solicitudes/rechazar' : '/entrenador/solicitudes/aceptar';
+      acciones =
+        '<p>' + pregunta + '</p>' +
+        '<form method="post" action="' + ruta + '">' + oculto +
+        '<input type="hidden" name="confirmar" value="si">' +
+        '<button type="submit">Confirmar</button></form>' +
+        '<form method="get" action="/entrenador/solicitudes.html"><button type="submit">Volver</button></form>';
+    } else {
+      acciones =
+        '<form method="get" action="/entrenador/solicitudes.html">' +
+        '<input type="hidden" name="confirmar" value="' + fila.id_solicitud + '">' +
+        '<input type="hidden" name="accion" value="aceptar">' +
+        '<button type="submit">Aceptar</button></form>' +
+        '<form method="get" action="/entrenador/solicitudes.html">' +
+        '<input type="hidden" name="confirmar" value="' + fila.id_solicitud + '">' +
+        '<input type="hidden" name="accion" value="rechazar">' +
+        '<button type="submit">Rechazar</button></form>';
+    }
     filas +=
       '<tr>' +
       '<td>' + texto(fila.nombre) + '</td>' +
       '<td>' + texto(fila.dia) + ' ' + texto(fila.hora) + '</td>' +
-      '<td>' + texto(fila.estado) + '</td>' +
-      '<td>' +
-      '<form method="post" action="/entrenador/solicitudes/aceptar">' + oculto + '<button type="submit">Aceptar</button></form>' +
-      '<form method="post" action="/entrenador/solicitudes/rechazar">' + oculto + '<button type="submit">Rechazar</button></form>' +
-      '</td></tr>';
+      '<td>' + acciones + '</td></tr>';
   }
   if (pedidos.length === 0) {
-    filas = '<tr><td colspan="4">No hay pedidos.</td></tr>';
+    filas = '<tr><td colspan="3">No hay pedidos.</td></tr>';
   }
   let pagina = fs.readFileSync(path.join(paginas, 'entrenador', 'solicitudes.html'), 'utf8');
   pagina = pagina.replace('<tbody id="lista-solicitudes"></tbody>', '<tbody id="lista-solicitudes">' + filas + '</tbody>');
@@ -1692,12 +2292,20 @@ async function aceptarSolicitud(req, res) {
     res.redirect(303, destino + 'ajena');
     return;
   }
+  if (req.body.confirmar !== 'si') {
+    res.redirect(303, '/entrenador/solicitudes.html?confirmar=' + idSolicitud + '&accion=aceptar');
+    return;
+  }
   const conexion = await base.getConnection();
   try {
     await conexion.beginTransaction();
     const [fila] = await conexion.query(
-      'SELECT s.estado, s.id_turno, t.cupo FROM SOLICITUD s ' +
-      'JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'SELECT s.estado, s.id_turno, s.id_practicante, t.dia, t.hora, t.cupo, p.estado AS ficha, EXISTS (' +
+      'SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' ' +
+      'AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
+      'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) AS cuota ' +
+      'FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
       'WHERE s.id_solicitud = ? AND t.id_entrenador = ? FOR UPDATE',
       [idSolicitud, idEntrenador]
     );
@@ -1711,6 +2319,16 @@ async function aceptarSolicitud(req, res) {
       res.redirect(303, destino + 'ya');
       return;
     }
+    if (fila[0].ficha === 'inactivo') {
+      await conexion.rollback();
+      res.redirect(303, destino + 'inactivo');
+      return;
+    }
+    if (!fila[0].cuota) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'sin_cuota');
+      return;
+    }
     const [cuenta] = await conexion.query(
       'SELECT COUNT(*) AS aceptadas FROM SOLICITUD WHERE id_turno = ? AND estado = \'aceptada\' FOR UPDATE',
       [fila[0].id_turno]
@@ -1718,6 +2336,16 @@ async function aceptarSolicitud(req, res) {
     if (cuenta[0].aceptadas >= fila[0].cupo) {
       await conexion.rollback();
       res.redirect(303, destino + 'lleno');
+      return;
+    }
+    const [cruce] = await conexion.query(
+      'SELECT 1 FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'WHERE s.id_practicante = ? AND s.estado = \'aceptada\' AND t.dia = ? AND t.hora = ? AND s.id_solicitud <> ? FOR UPDATE',
+      [fila[0].id_practicante, fila[0].dia, fila[0].hora, idSolicitud]
+    );
+    if (cruce.length > 0) {
+      await conexion.rollback();
+      res.redirect(303, destino + 'ocupada');
       return;
     }
     await conexion.query(
@@ -1745,6 +2373,10 @@ app.post('/entrenador/solicitudes/rechazar', async (req, res) => {
   const destino = '/entrenador/solicitudes.html?aviso=';
   if (idEntrenador === null || !Number.isInteger(idSolicitud) || idSolicitud <= 0) {
     res.redirect(303, destino + 'ajena');
+    return;
+  }
+  if (req.body.confirmar !== 'si') {
+    res.redirect(303, '/entrenador/solicitudes.html?confirmar=' + idSolicitud + '&accion=rechazar');
     return;
   }
   try {
@@ -1798,10 +2430,28 @@ async function paginaConsultas(req, res, aviso) {
   res.send(pagina.replace('<p id="aviso"></p>', '<p id="aviso">' + texto(aviso) + '</p>'));
 }
 
-// Vuelve al inicio del entrenador y deja abierto el chat de ese practicante.
-function menuEntrenador(aviso, idPracticante) {
+// Vuelve al inicio del entrenador y deja abiertas la consulta y la conversación con el administrador.
+function menuEntrenador(aviso, idPracticante, idAdministrador) {
   let destino = '/entrenador/menu.html?aviso=' + aviso;
   const id = Number(idPracticante);
+  if (Number.isInteger(id) && id > 0) destino += '&chat=' + id;
+  const admin = Number(idAdministrador);
+  if (Number.isInteger(admin) && admin > 0) destino += '&con=' + admin;
+  return destino;
+}
+
+// Arma la dirección del inicio del entrenador con la consulta y la conversación que siguen abiertas.
+function enlaceEntrenador(idPracticante, idAdministrador) {
+  const partes = [];
+  if (idPracticante > 0) partes.push('chat=' + idPracticante);
+  if (idAdministrador > 0) partes.push('con=' + idAdministrador);
+  return '/entrenador/menu.html' + (partes.length === 0 ? '' : '?' + partes.join('&'));
+}
+
+// Vuelve al inicio del administrador y deja abierta la conversación con ese entrenador.
+function menuAdministrador(aviso, idEntrenador) {
+  let destino = '/administrador/menu.html?aviso=' + aviso;
+  const id = Number(idEntrenador);
   if (Number.isInteger(id) && id > 0) destino += '&chat=' + id;
   return destino;
 }
@@ -1812,12 +2462,12 @@ app.post('/entrenador/consultas', async (req, res) => {
   const respuesta = String(req.body.respuesta || '').trim();
   const idPracticante = req.body.id_practicante;
   if (respuesta === '' || respuesta.length > 255) {
-    res.redirect(303, menuEntrenador('falta', idPracticante));
+    res.redirect(303, menuEntrenador('falta', idPracticante, req.body.id_administrador));
     return;
   }
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
   if (idEntrenador === null || !Number.isInteger(idConsulta) || idConsulta <= 0) {
-    res.redirect(303, menuEntrenador('ajena', idPracticante));
+    res.redirect(303, menuEntrenador('ajena', idPracticante, req.body.id_administrador));
     return;
   }
   try {
@@ -1826,23 +2476,164 @@ app.post('/entrenador/consultas', async (req, res) => {
       [respuesta, idConsulta, idEntrenador]
     );
     if (resultado.affectedRows === 0) {
-      res.redirect(303, menuEntrenador('ajena', idPracticante));
+      res.redirect(303, menuEntrenador('ajena', idPracticante, req.body.id_administrador));
       return;
     }
-    res.redirect(303, menuEntrenador('guardada', idPracticante));
+    res.redirect(303, menuEntrenador('guardada', idPracticante, req.body.id_administrador));
   } catch (error) {
     res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
   }
 });
 
-// Borra las consultas con más de siete días. Corre al abrir el inicio.
+// Borra las consultas y los mensajes con más de siete días. Corre al abrir el inicio.
 async function borrarConsultasVencidas() {
   await base.query('DELETE FROM CONSULTA WHERE fecha < DATE_SUB(NOW(), INTERVAL 7 DAY)');
+  await base.query('DELETE FROM MENSAJE WHERE fecha < DATE_SUB(NOW(), INTERVAL 7 DAY)');
+}
+
+// Suelta el horario fijo si la ficha está inactiva o si este mes no tiene un cobro.
+async function soltarHorariosFijos() {
+  await cerrarRutinasDelDia();
+  await base.query(
+    'UPDATE SOLICITUD s JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+    'SET s.estado = \'rechazada\' WHERE s.estado = \'aceptada\' AND (' +
+    'p.estado = \'inactivo\' OR NOT EXISTS (' +
+    'SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' ' +
+    'AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
+    'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)))'
+  );
+}
+
+// Quién está en esa hora hoy: el horario fijo, menos quien lo cambió, más quien lo recupera.
+function presentesHoy(aceptados, recuperaciones, idTurno) {
+  const seVan = new Set(
+    recuperaciones.filter((fila) => fila.id_turno === idTurno).map((fila) => fila.id_practicante)
+  );
+  const quedan = aceptados.filter((fila) => fila.id_turno === idTurno && !seVan.has(fila.id_practicante));
+  const llegan = recuperaciones.filter((fila) => fila.id_turno_recuperacion === idTurno);
+  return quedan.map((fila) => fila.nombre).concat(llegan.map((fila) => fila.nombre));
+}
+
+// Arma la lista del día en que alguien cambió la hora. El horario fijo no se lista acá.
+function tablaRecuperaciones(filas) {
+  if (filas.length === 0) return '';
+  let cuerpo = '';
+  for (const fila of filas) {
+    cuerpo +=
+      '<tr><td>' + texto(fila.nombre) + '</td><td>' + texto(fila.desde) + '</td><td>' + texto(fila.hasta) + '</td>' +
+      '<td>' + texto(fila.motivo) + '</td></tr>';
+  }
+  return '<h2>Recuperaciones de hoy</h2>' +
+    '<table><thead><tr><th>Practicante</th><th>De</th><th>A</th><th>Motivo</th></tr></thead><tbody>' +
+    cuerpo + '</tbody></table>';
 }
 
 // Día de hoy, con el mismo nombre que guarda TURNO.dia.
 function diaDeHoy() {
   return ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][new Date().getDay()];
+}
+
+// Lunes de esta semana, como fecha de MySQL.
+function lunesDeEstaSemana() {
+  const hoy = new Date();
+  const resta = hoy.getDay() === 0 ? 6 : hoy.getDay() - 1;
+  const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - resta);
+  const mes = String(lunes.getMonth() + 1).padStart(2, '0');
+  const dia = String(lunes.getDate()).padStart(2, '0');
+  return lunes.getFullYear() + '-' + mes + '-' + dia;
+}
+
+// Al terminar la última hora de hoy, anota los ejercicios y saca las rutinas.
+// Si hoy no es el día del turno, la asignación sigue hasta ese día.
+async function cerrarRutinasDelDia() {
+  const minutos = new Date().getHours() * 60 + new Date().getMinutes();
+  const [personas] = await base.query('SELECT DISTINCT id_practicante FROM ASIGNACION');
+  for (const persona of personas) {
+    const [turnos] = await base.query(
+      'SELECT TIME_FORMAT(COALESCE((' +
+      'SELECT tr.hora FROM RECUPERACION r JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion ' +
+      'WHERE r.id_practicante = s.id_practicante AND r.id_turno = s.id_turno AND r.fecha = CURDATE()' +
+      '), t.hora), \'%H:%i\') AS hora FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'WHERE s.id_practicante = ? AND s.estado = \'aceptada\' AND t.dia = ?',
+      [persona.id_practicante, diaDeHoy()]
+    );
+    if (turnos.length === 0) continue;
+    let ultima = -1;
+    for (const fila of turnos) {
+      const minuto = minutosHora(fila.hora);
+      if (minuto !== null && minuto > ultima) ultima = minuto;
+    }
+    if (ultima < 0 || minutos < ultima + 60) continue;
+    await anotarRutinaDelDia(persona.id_practicante);
+  }
+}
+
+// Copia los ejercicios de hoy y saca la asignación. Si hoy ya quedó anotado, no la toca.
+async function anotarRutinaDelDia(idPracticante) {
+  const conexion = await base.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [ya] = await conexion.query(
+      'SELECT 1 FROM REGISTRO WHERE id_practicante = ? AND fecha = CURDATE() LIMIT 1 FOR UPDATE',
+      [idPracticante]
+    );
+    if (ya.length > 0) {
+      await conexion.rollback();
+      return;
+    }
+    const [ejercicios] = await conexion.query(
+      'SELECT r.nombre AS rutina, e.nombre AS ejercicio, re.orden, re.series, re.repeticiones ' +
+      'FROM ASIGNACION a JOIN RUTINA r ON r.id_rutina = a.id_rutina ' +
+      'JOIN RUTINA_EJERCICIO re ON re.id_rutina = r.id_rutina ' +
+      'JOIN EJERCICIO e ON e.id_ejercicio = re.id_ejercicio ' +
+      'WHERE a.id_practicante = ? ORDER BY r.nombre, re.orden FOR UPDATE',
+      [idPracticante]
+    );
+    for (const fila of ejercicios) {
+      await conexion.query(
+        'INSERT INTO REGISTRO (id_practicante, fecha, rutina, ejercicio, orden, series, repeticiones) VALUES (?, CURDATE(), ?, ?, ?, ?, ?)',
+        [idPracticante, fila.rutina, fila.ejercicio, fila.orden, fila.series, fila.repeticiones]
+      );
+    }
+    await conexion.query('DELETE FROM ASIGNACION WHERE id_practicante = ?', [idPracticante]);
+    await conexion.commit();
+  } catch (error) {
+    await conexion.rollback();
+    throw error;
+  } finally {
+    conexion.release();
+  }
+}
+
+// Arma lo entrenado en esta semana, agrupado por día y rutina.
+function htmlSemanaEntrenada(filas) {
+  if (filas.length === 0) return '<p>Esta semana no hay ejercicios anotados.</p>';
+  const nombres = ['', 'domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  let html = '';
+  let clave = '';
+  for (const fila of filas) {
+    const titulo = nombres[fila.dia_num] + ' ' + fila.fecha + '. ' + fila.rutina;
+    if (titulo !== clave) {
+      if (clave !== '') html += '</tbody></table>';
+      clave = titulo;
+      html += '<h3>' + texto(titulo) + '</h3>' +
+        '<table><thead><tr><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>';
+    }
+    html += '<tr><td>' + fila.orden + '</td><td>' + iconoEjercicio(fila.ejercicio) + texto(fila.ejercicio) + '</td>' +
+      '<td>' + fila.series + '</td><td>' + fila.repeticiones + '</td></tr>';
+  }
+  return html + '</tbody></table>';
+}
+
+async function semanaEntrenada(idPracticante) {
+  const lunes = lunesDeEstaSemana();
+  const [filas] = await base.query(
+    'SELECT DAYOFWEEK(fecha) AS dia_num, DATE_FORMAT(fecha, \'%e/%c\') AS fecha, rutina, ejercicio, orden, series, repeticiones ' +
+    'FROM REGISTRO WHERE id_practicante = ? AND fecha >= ? AND fecha < DATE_ADD(?, INTERVAL 7 DAY) ' +
+    'ORDER BY fecha, rutina, orden',
+    [idPracticante, lunes, lunes]
+  );
+  return htmlSemanaEntrenada(filas);
 }
 
 // Deja un monto con dos decimales.
@@ -1851,8 +2642,10 @@ function pesos(valor) {
 }
 
 // Arma el inicio del administrador. La cuota sale de un cobro en el mes, igual que la ficha.
-async function paginaMenuAdministrador(res, aviso) {
+// La conversación es solo con el entrenador elegido. La consulta del practicante no se lee acá.
+async function paginaMenuAdministrador(req, res, aviso, chat) {
   await borrarConsultasVencidas();
+  await soltarHorariosFijos();
   const dia = diaDeHoy();
   const corte = "m.fecha >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)";
   const [deben] = await base.query(
@@ -1878,10 +2671,17 @@ async function paginaMenuAdministrador(res, aviso) {
     [dia]
   );
   const [aceptados] = await base.query(
-    'SELECT s.id_turno, u.nombre FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+    'SELECT s.id_turno, s.id_practicante, u.nombre FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
     'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
     'WHERE t.dia = ? AND s.estado = \'aceptada\' ORDER BY u.nombre',
     [dia]
+  );
+  const [recuperaciones] = await base.query(
+    'SELECT r.id_practicante, r.id_turno, r.id_turno_recuperacion, u.nombre, ' +
+    'TIME_FORMAT(tf.hora, \'%H:%i\') AS desde, TIME_FORMAT(tr.hora, \'%H:%i\') AS hasta, r.motivo ' +
+    'FROM RECUPERACION r JOIN PRACTICANTE p ON p.id_practicante = r.id_practicante ' +
+    'JOIN USUARIO u ON u.id_usuario = p.id_usuario JOIN TURNO tf ON tf.id_turno = r.id_turno ' +
+    'JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion WHERE r.fecha = CURDATE() ORDER BY tr.hora, u.nombre'
   );
   const [pendientes] = await base.query('SELECT COUNT(*) AS n FROM SOLICITUD WHERE estado = \'pendiente\'');
   const [sinRespuesta] = await base.query('SELECT COUNT(*) AS n FROM CONSULTA WHERE respuesta IS NULL OR respuesta = \'\'');
@@ -1895,31 +2695,52 @@ async function paginaMenuAdministrador(res, aviso) {
   if (deben.length === 0) filasDeben = '<tr><td colspan="2">Nadie debe la cuota de este mes.</td></tr>';
   let filasHoy = '';
   for (const fila of turnos) {
-    const nombres = aceptados.filter((persona) => persona.id_turno === fila.id_turno).map((persona) => texto(persona.nombre)).join(', ');
-    const lugares = fila.cupo - fila.aceptadas;
+    const nombres = presentesHoy(aceptados, recuperaciones, fila.id_turno).map((nombre) => texto(nombre)).join(', ');
+    const lugares = fila.cupo - presentesHoy(aceptados, recuperaciones, fila.id_turno).length;
     filasHoy +=
       '<tr><td>' + texto(fila.hora) + '</td><td>' + texto(fila.entrenador) + '</td><td>' + texto(fila.tipo) + '</td>' +
       '<td>' + (nombres || 'Sin practicantes aceptados') + '</td><td>' + (lugares < 0 ? 0 : lugares) + '</td></tr>';
   }
   if (turnos.length === 0) filasHoy = '<tr><td colspan="5">Hoy no hay turnos.</td></tr>';
-  const [consultas] = await base.query(
-    'SELECT c.id_consulta, up.nombre AS practicante, ue.nombre AS entrenador, c.pregunta, c.respuesta ' +
-    'FROM CONSULTA c JOIN PRACTICANTE p ON p.id_practicante = c.id_practicante ' +
-    'JOIN USUARIO up ON up.id_usuario = p.id_usuario JOIN ENTRENADOR e ON e.id_entrenador = c.id_entrenador ' +
-    'JOIN USUARIO ue ON ue.id_usuario = e.id_usuario ORDER BY c.fecha ASC, c.id_consulta ASC'
+  const [entrenadores] = await base.query(
+    'SELECT e.id_entrenador, u.nombre FROM ENTRENADOR e JOIN USUARIO u ON u.id_usuario = e.id_usuario ORDER BY u.nombre'
   );
-  let charla = '';
-  for (const fila of consultas) {
-    charla +=
-      '<div class="charla">' +
-      '<div class="mensaje"><p class="quien">' + texto(fila.practicante) + '</p><p>' + texto(fila.pregunta) + '</p></div>' +
-      '<div class="mensaje respuesta"><p class="quien">' + texto(fila.entrenador) + '</p><p>' +
-      (fila.respuesta ? texto(fila.respuesta) : 'Pendiente de respuesta') + '</p>' +
-      '<div class="acciones"><form method="post" action="/administrador/consultas/borrar">' +
-      '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
-      '<button class="borrar" type="submit">Borrar</button></form></div></div></div>';
+  const abierto = entrenadores.some((fila) => fila.id_entrenador === chat) ? chat : 0;
+  let lista = '<p>No hay entrenadores.</p>';
+  if (entrenadores.length > 0) {
+    lista = '<nav class="chats">';
+    for (const fila of entrenadores) {
+      const actual = fila.id_entrenador === abierto ? ' aria-current="page"' : '';
+      lista += '<a href="/administrador/menu.html?chat=' + fila.id_entrenador + '"' + actual + '>' + texto(fila.nombre) + '</a>';
+    }
+    lista += '</nav>';
   }
-  if (consultas.length === 0) charla = '<p>No hay consultas.</p>';
+  let charla = '';
+  if (abierto > 0) {
+    const [mensajes] = await base.query(
+      'SELECT m.id_mensaje, m.texto, ua.nombre AS autor FROM MENSAJE m ' +
+      'JOIN USUARIO ua ON ua.id_usuario = m.id_autor ' +
+      'WHERE m.id_administrador = ? AND m.id_entrenador = ? ORDER BY m.fecha ASC, m.id_mensaje ASC',
+      [req.session.id_usuario, abierto]
+    );
+    for (const fila of mensajes) {
+      charla +=
+        '<div class="charla"><div class="mensaje"><p class="quien">' + texto(fila.autor) + '</p><p>' + texto(fila.texto) + '</p>' +
+        '<div class="acciones"><form method="post" action="/administrador/mensaje/borrar">' +
+        '<input type="hidden" name="id_mensaje" value="' + fila.id_mensaje + '">' +
+        '<input type="hidden" name="id_entrenador" value="' + abierto + '">' +
+        '<button class="borrar" type="submit">Borrar</button></form></div></div></div>';
+    }
+    if (mensajes.length === 0) charla = '<p>No hay mensajes con este entrenador.</p>';
+    charla +=
+      '<form method="post" action="/administrador/mensaje">' +
+      '<input type="hidden" name="id_entrenador" value="' + abierto + '">' +
+      '<p><label for="texto">Mensaje</label>' +
+      '<input id="texto" name="texto" type="text" maxlength="255" required></p>' +
+      '<div class="acciones"><button type="submit">Enviar</button></div></form>';
+  } else if (entrenadores.length > 0) {
+    charla = '<p>Elegí un entrenador para abrir la conversación.</p>';
+  }
   const contenido =
     '<h1>Inicio</h1>' +
     '<div class="cifras">' +
@@ -1935,19 +2756,23 @@ async function paginaMenuAdministrador(res, aviso) {
     '<h2>Clases de hoy</h2>' +
     '<p>Día: ' + texto(dia) + '.</p>' +
     '<table><thead><tr><th>Hora</th><th>Entrenador</th><th>Tipo</th><th>Aceptados</th><th>Lugares</th></tr></thead><tbody>' + filasHoy + '</tbody></table>' +
+    tablaRecuperaciones(recuperaciones) +
     '<h2>Mes</h2>' +
     '<p>Cobros ' + pesos(cobros) + '. Pagos ' + pesos(pagos) + '. Resultado ' + pesos(resta) + (resta > 0 ? '. El período cierra en positivo.' : '') + '</p>' +
-    '<h2>Consultas</h2>' +
+    '<h2>Conversación</h2>' +
     '<p id="aviso">' + texto(aviso) + '</p>' +
-    '<p>Duran una semana. Después se borran al abrir el inicio.</p>' +
+    '<p>Dura una semana.</p>' +
+    lista +
     charla;
   const pagina = fs.readFileSync(path.join(paginas, 'administrador', 'menu.html'), 'utf8');
   res.send(pagina.replace('<main id="tablero"></main>', '<main id="tablero">' + contenido + '</main>'));
 }
 
 // Arma el inicio del entrenador de la sesión. La respuesta se abre eligiendo al practicante.
-async function paginaMenuEntrenador(req, res, aviso, chat) {
+// La conversación con el administrador es otra: no muestra la consulta del practicante.
+async function paginaMenuEntrenador(req, res, aviso, chat, con) {
   await borrarConsultasVencidas();
+  await soltarHorariosFijos();
   const dia = diaDeHoy();
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
   let contenido = '<h1>Inicio</h1><p>Esta sesión no tiene entrenador.</p>';
@@ -1959,10 +2784,19 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
       [idEntrenador, dia]
     );
     const [aceptados] = await base.query(
-      'SELECT s.id_turno, u.nombre FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'SELECT s.id_turno, s.id_practicante, u.nombre FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
       'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
       'WHERE t.id_entrenador = ? AND t.dia = ? AND s.estado = \'aceptada\' ORDER BY t.hora, u.nombre',
       [idEntrenador, dia]
+    );
+    const [recuperaciones] = await base.query(
+      'SELECT r.id_practicante, r.id_turno, r.id_turno_recuperacion, u.nombre, ' +
+      'TIME_FORMAT(tf.hora, \'%H:%i\') AS desde, TIME_FORMAT(tr.hora, \'%H:%i\') AS hasta, r.motivo ' +
+      'FROM RECUPERACION r JOIN PRACTICANTE p ON p.id_practicante = r.id_practicante ' +
+      'JOIN USUARIO u ON u.id_usuario = p.id_usuario JOIN TURNO tf ON tf.id_turno = r.id_turno ' +
+      'JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion ' +
+      'WHERE r.fecha = CURDATE() AND tf.id_entrenador = ? ORDER BY tr.hora, u.nombre',
+      [idEntrenador]
     );
     const [pedidos] = await base.query(
       'SELECT u.nombre, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora FROM SOLICITUD s ' +
@@ -1990,8 +2824,9 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
     );
     let filasHoy = '';
     for (const fila of turnos) {
-      const nombres = aceptados.filter((persona) => persona.id_turno === fila.id_turno).map((persona) => texto(persona.nombre)).join(', ');
-      const lugares = fila.cupo - fila.aceptadas;
+      const gente = presentesHoy(aceptados, recuperaciones, fila.id_turno);
+      const nombres = gente.map((nombre) => texto(nombre)).join(', ');
+      const lugares = fila.cupo - gente.length;
       filasHoy +=
         '<tr><td>' + texto(fila.hora) + '</td><td>' + texto(fila.tipo) + '</td>' +
         '<td>' + (nombres || 'Sin practicantes aceptados') + '</td><td>' + (lugares < 0 ? 0 : lugares) + '</td></tr>';
@@ -2010,13 +2845,18 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
       }
     }
     personas.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const [admins] = await base.query(
+      "SELECT id_usuario, nombre FROM USUARIO WHERE rol = 'administrador' ORDER BY nombre"
+    );
     const abiertas = consultas.filter((fila) => fila.id_practicante === chat);
+    const chatAbierto = abiertas.length > 0 ? chat : 0;
+    const conAbierto = admins.some((fila) => fila.id_usuario === con) ? con : 0;
     let lista = '<p>No hay consultas.</p>';
     if (personas.length > 0) {
       lista = '<nav class="chats">';
       for (const persona of personas) {
-        const actual = persona.id === chat && abiertas.length > 0 ? ' aria-current="page"' : '';
-        lista += '<a href="/entrenador/menu.html?chat=' + persona.id + '"' + actual + '>' + texto(persona.nombre) + '</a>';
+        const actual = persona.id === chatAbierto ? ' aria-current="page"' : '';
+        lista += '<a href="' + enlaceEntrenador(persona.id, conAbierto) + '"' + actual + '>' + texto(persona.nombre) + '</a>';
       }
       lista += '</nav>';
     }
@@ -2031,16 +2871,55 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
           '<form id="respuesta-' + fila.id_consulta + '" method="post" action="/entrenador/consultas">' +
           '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
           '<input type="hidden" name="id_practicante" value="' + fila.id_practicante + '">' +
+          '<input type="hidden" name="id_administrador" value="' + conAbierto + '">' +
           '<input name="respuesta" maxlength="255" value="' + valor + '"></form>' +
           '<div class="acciones">' +
           '<button type="submit" form="respuesta-' + fila.id_consulta + '">Enviar</button>' +
           '<form method="post" action="/entrenador/consultas/borrar">' +
           '<input type="hidden" name="id_consulta" value="' + fila.id_consulta + '">' +
           '<input type="hidden" name="id_practicante" value="' + fila.id_practicante + '">' +
+          '<input type="hidden" name="id_administrador" value="' + conAbierto + '">' +
           '<button class="borrar" type="submit">Borrar</button></form></div></div></div>';
       }
     } else if (personas.length > 0) {
       charla = '<p>Elegí un practicante para abrir su consulta.</p>';
+    }
+    let listaAdmin = '<p>No hay administradores.</p>';
+    if (admins.length > 0) {
+      listaAdmin = '<nav class="chats">';
+      for (const admin of admins) {
+        const actual = admin.id_usuario === conAbierto ? ' aria-current="page"' : '';
+        listaAdmin += '<a href="' + enlaceEntrenador(chatAbierto, admin.id_usuario) + '"' + actual + '>' + texto(admin.nombre) + '</a>';
+      }
+      listaAdmin += '</nav>';
+    }
+    let charlaAdmin = '';
+    if (conAbierto > 0) {
+      const [mensajes] = await base.query(
+        'SELECT m.id_mensaje, m.texto, ua.nombre AS autor FROM MENSAJE m ' +
+        'JOIN USUARIO ua ON ua.id_usuario = m.id_autor ' +
+        'WHERE m.id_administrador = ? AND m.id_entrenador = ? ORDER BY m.fecha ASC, m.id_mensaje ASC',
+        [conAbierto, idEntrenador]
+      );
+      for (const fila of mensajes) {
+        charlaAdmin +=
+          '<div class="charla"><div class="mensaje"><p class="quien">' + texto(fila.autor) + '</p><p>' + texto(fila.texto) + '</p>' +
+          '<div class="acciones"><form method="post" action="/entrenador/mensaje/borrar">' +
+          '<input type="hidden" name="id_mensaje" value="' + fila.id_mensaje + '">' +
+          '<input type="hidden" name="id_administrador" value="' + conAbierto + '">' +
+          '<input type="hidden" name="id_practicante" value="' + chatAbierto + '">' +
+          '<button class="borrar" type="submit">Borrar</button></form></div></div></div>';
+      }
+      if (mensajes.length === 0) charlaAdmin = '<p>No hay mensajes con este administrador.</p>';
+      charlaAdmin +=
+        '<form method="post" action="/entrenador/mensaje">' +
+        '<input type="hidden" name="id_administrador" value="' + conAbierto + '">' +
+        '<input type="hidden" name="id_practicante" value="' + chatAbierto + '">' +
+        '<p><label for="texto">Mensaje</label>' +
+        '<input id="texto" name="texto" type="text" maxlength="255" required></p>' +
+        '<div class="acciones"><button type="submit">Enviar</button></div></form>';
+    } else if (admins.length > 0) {
+      charlaAdmin = '<p>Elegí un administrador para abrir la conversación.</p>';
     }
     let filasDeben = '';
     for (const fila of deben) filasDeben += '<tr><td>' + texto(fila.nombre) + '</td></tr>';
@@ -2057,6 +2936,7 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
       '<h2>Clases de hoy</h2>' +
       '<p>Día: ' + texto(dia) + '.</p>' +
       '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Aceptados</th><th>Lugares</th></tr></thead><tbody>' + filasHoy + '</tbody></table>' +
+      tablaRecuperaciones(recuperaciones) +
       '<h2>Pedidos pendientes</h2>' +
       '<table><thead><tr><th>Practicante</th><th>Turno</th></tr></thead><tbody>' + filasPedidos + '</tbody></table>' +
       '<h2>Consultas</h2>' +
@@ -2064,6 +2944,10 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
       '<p>Elegí al practicante. La respuesta va debajo de su pregunta y dura una semana.</p>' +
       lista +
       charla +
+      '<h2>Conversación con el administrador</h2>' +
+      '<p>Dura una semana.</p>' +
+      listaAdmin +
+      charlaAdmin +
       '<h2>Deben la cuota</h2>' +
       '<table><thead><tr><th>Nombre</th></tr></thead><tbody>' + filasDeben + '</tbody></table>';
   }
@@ -2076,11 +2960,14 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
 // La pregunta se escribe y se envía en este mismo inicio.
 async function paginaMenuPracticante(req, res, aviso) {
   await borrarConsultasVencidas();
+  await soltarHorariosFijos();
   const dia = diaDeHoy();
   const [persona] = await base.query(
-    'SELECT up.nombre AS practicante, ue.nombre AS entrenador, p.estado, EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
+    'SELECT p.id_practicante, up.nombre AS practicante, ue.nombre AS entrenador, EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
     'AND m.tipo = \'cobro\' AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
-    'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) AS cuota_al_dia ' +
+    'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) AS cuota_al_dia, ' +
+    'COALESCE((SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' ' +
+    'ORDER BY m.fecha DESC, m.id_movimiento DESC LIMIT 1), 0) AS adeudado ' +
     'FROM PRACTICANTE p JOIN USUARIO up ON up.id_usuario = p.id_usuario ' +
     'JOIN ENTRENADOR e ON e.id_entrenador = p.id_entrenador ' +
     'JOIN USUARIO ue ON ue.id_usuario = e.id_usuario WHERE p.id_usuario = ?',
@@ -2089,10 +2976,19 @@ async function paginaMenuPracticante(req, res, aviso) {
   let contenido = '<h1>Inicio</h1><p>Esta sesión no tiene practicante.</p>';
   if (persona.length > 0) {
     const [turnos] = await base.query(
-      'SELECT t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo FROM SOLICITUD s ' +
-      'JOIN TURNO t ON t.id_turno = s.id_turno JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+      'SELECT t.id_turno, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo, u.nombre AS entrenador FROM SOLICITUD s ' +
+      'JOIN TURNO t ON t.id_turno = s.id_turno JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador ' +
+      'JOIN USUARIO u ON u.id_usuario = e.id_usuario JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
       'WHERE p.id_usuario = ? AND s.estado = \'aceptada\' ' +
       'ORDER BY FIELD(t.dia, \'lunes\', \'martes\', \'miercoles\', \'jueves\', \'viernes\', \'sabado\', \'domingo\'), t.hora',
+      [req.session.id_usuario]
+    );
+    const [cambios] = await base.query(
+      'SELECT r.id_turno, TIME_FORMAT(tr.hora, \'%H:%i\') AS hora, tr.tipo, u.nombre AS entrenador FROM RECUPERACION r ' +
+      'JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion ' +
+      'JOIN ENTRENADOR e ON e.id_entrenador = tr.id_entrenador JOIN USUARIO u ON u.id_usuario = e.id_usuario ' +
+      'JOIN PRACTICANTE p ON p.id_practicante = r.id_practicante ' +
+      'WHERE p.id_usuario = ? AND r.fecha = CURDATE()',
       [req.session.id_usuario]
     );
     const [rutinas] = await base.query(
@@ -2113,19 +3009,22 @@ async function paginaMenuPracticante(req, res, aviso) {
       'WHERE p.id_usuario = ? ORDER BY c.fecha ASC, c.id_consulta ASC',
       [req.session.id_usuario]
     );
-    const hoy = turnos.filter((fila) => fila.dia === dia);
+    const hoy = turnos.filter((fila) => fila.dia === dia).map((fila) => {
+      const cambio = cambios.find((item) => item.id_turno === fila.id_turno);
+      return cambio ? { hora: cambio.hora, tipo: cambio.tipo, entrenador: cambio.entrenador } : fila;
+    });
     let filasHoy = '';
     for (const fila of hoy) {
-      filasHoy += '<tr><td>' + texto(fila.hora) + '</td><td>' + texto(fila.tipo) + '</td><td>' + texto(persona[0].entrenador) + '</td></tr>';
+      filasHoy += '<tr><td>' + texto(fila.hora) + '</td><td>' + texto(fila.tipo) + '</td><td>' + texto(fila.entrenador) + '</td></tr>';
     }
     if (hoy.length === 0) filasHoy = '<tr><td colspan="3">Hoy no tenés un turno aceptado.</td></tr>';
     let filasSemana = '';
     for (const fila of turnos) {
       filasSemana +=
         '<tr><td>' + texto(fila.dia) + '</td><td>' + texto(fila.hora) + '</td><td>' + texto(fila.tipo) + '</td>' +
-        '<td>' + (fila.dia === dia ? 'Hoy' : '') + '</td></tr>';
+        '<td>' + texto(fila.entrenador) + '</td><td>' + (fila.dia === dia ? 'Hoy' : '') + '</td></tr>';
     }
-    if (turnos.length === 0) filasSemana = '<tr><td colspan="4">No hay turnos aceptados.</td></tr>';
+    if (turnos.length === 0) filasSemana = '<tr><td colspan="5">No hay turnos aceptados.</td></tr>';
     let rutinaHtml = '';
     if (rutinas.length === 0) {
       rutinaHtml = '<p>No hay una rutina asignada.</p>';
@@ -2140,8 +3039,7 @@ async function paginaMenuPracticante(req, res, aviso) {
       rutinaHtml +=
         '<h2>' + texto(rutina.nombre) + '</h2>' +
         '<table><thead><tr><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>' + filas + '</tbody></table>' +
-        '<p>Alimentación: ' + texto(rutina.alimentacion) + '</p>' +
-        '<p>Descanso: ' + texto(rutina.descanso_cuidado) + '</p>';
+        consejosRutina(rutina.alimentacion, rutina.descanso_cuidado);
     }
     let charla = '';
     for (const fila of consultas) {
@@ -2158,23 +3056,22 @@ async function paginaMenuPracticante(req, res, aviso) {
     contenido =
       '<h1>Inicio</h1>' +
       '<div class="cifras">' +
-      '<div class="cifra"><strong>' + (persona[0].cuota_al_dia ? 'Al día' : 'Debe') + '</strong><span>cuota de este mes</span></div>' +
+      '<div class="cifra"><strong>' + pesos(persona[0].cuota_al_dia ? 0 : persona[0].adeudado) + '</strong><span>Debe</span></div>' +
       '<div class="cifra"><strong>' + hoy.length + '</strong><span>clases hoy</span></div>' +
       '<div class="cifra"><strong>' + turnos.length + '</strong><span>turnos aceptados</span></div>' +
       '<div class="cifra"><strong>' + ejercicios.length + '</strong><span>ejercicios de la rutina</span></div>' +
       '</div>' +
-      '<p>Entrenador: ' + texto(persona[0].entrenador) + '. Estado: ' + texto(persona[0].estado) + '.</p>' +
+      '<p>Entrenador: ' + texto(persona[0].entrenador) + '.</p>' +
       '<h2>Hoy</h2>' +
       '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Entrenador</th></tr></thead><tbody>' + filasHoy + '</tbody></table>' +
       '<h2>Semana</h2>' +
-      '<p>Son los turnos aceptados. No es un registro de lo que se hizo cada día.</p>' +
-      '<table><thead><tr><th>Día</th><th>Hora</th><th>Tipo</th><th>Hoy</th></tr></thead><tbody>' + filasSemana + '</tbody></table>' +
+      '<table><thead><tr><th>Día</th><th>Hora</th><th>Tipo</th><th>Entrenador</th><th>Hoy</th></tr></thead><tbody>' + filasSemana + '</tbody></table>' +
       '<h2>Rutina asignada</h2>' +
-      '<p>No se registran calorías ni qué ejercicio se hizo cada día. Acá está lo que el entrenador asignó.</p>' +
       rutinaHtml +
+      '<h2>Esta semana</h2>' +
+      await semanaEntrenada(persona[0].id_practicante) +
       '<h2>Consulta</h2>' +
       '<p id="aviso">' + texto(aviso) + '</p>' +
-      '<p>Lo más viejo queda arriba. Dura una semana.</p>' +
       charla +
       '<form method="post" action="/practicante/consulta">' +
       '<p><label for="pregunta">Pregunta</label>' +
@@ -2185,16 +3082,102 @@ async function paginaMenuPracticante(req, res, aviso) {
   res.send(pagina.replace('<main id="tablero"></main>', '<main id="tablero">' + contenido + '</main>'));
 }
 
-// Borra una consulta. El administrador puede borrar cualquiera.
-app.post('/administrador/consultas/borrar', async (req, res) => {
-  const idConsulta = Number(req.body.id_consulta);
-  if (!Number.isInteger(idConsulta) || idConsulta <= 0) {
-    res.redirect(303, '/administrador/menu.html?aviso=ajena');
+// Guarda un mensaje del administrador para el entrenador elegido. No toca la consulta del practicante.
+app.post('/administrador/mensaje', async (req, res) => {
+  const idEntrenador = Number(req.body.id_entrenador);
+  const textoMensaje = String(req.body.texto || '').trim();
+  if (textoMensaje === '' || textoMensaje.length > 255) {
+    res.redirect(303, menuAdministrador('vacio', idEntrenador));
+    return;
+  }
+  if (!Number.isInteger(idEntrenador) || idEntrenador <= 0) {
+    res.redirect(303, menuAdministrador('ajena', 0));
     return;
   }
   try {
-    const [resultado] = await base.query('DELETE FROM CONSULTA WHERE id_consulta = ?', [idConsulta]);
-    res.redirect(303, '/administrador/menu.html?aviso=' + (resultado.affectedRows === 0 ? 'ajena' : 'borrada'));
+    const [entrenador] = await base.query('SELECT id_entrenador FROM ENTRENADOR WHERE id_entrenador = ?', [idEntrenador]);
+    if (entrenador.length === 0) {
+      res.redirect(303, menuAdministrador('ajena', 0));
+      return;
+    }
+    await base.query(
+      'INSERT INTO MENSAJE (id_administrador, id_entrenador, id_autor, texto) VALUES (?, ?, ?, ?)',
+      [req.session.id_usuario, idEntrenador, req.session.id_usuario, textoMensaje]
+    );
+    res.redirect(303, menuAdministrador('enviado', idEntrenador));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Borra un mensaje de la conversación de este administrador con ese entrenador.
+app.post('/administrador/mensaje/borrar', async (req, res) => {
+  const idMensaje = Number(req.body.id_mensaje);
+  const idEntrenador = Number(req.body.id_entrenador);
+  if (!Number.isInteger(idMensaje) || idMensaje <= 0) {
+    res.redirect(303, menuAdministrador('ajena', idEntrenador));
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'DELETE FROM MENSAJE WHERE id_mensaje = ? AND id_administrador = ?',
+      [idMensaje, req.session.id_usuario]
+    );
+    res.redirect(303, menuAdministrador(resultado.affectedRows === 0 ? 'ajena' : 'borrada', idEntrenador));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo borrar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Guarda un mensaje del entrenador para el administrador elegido. No toca la consulta del practicante.
+app.post('/entrenador/mensaje', async (req, res) => {
+  const idAdministrador = Number(req.body.id_administrador);
+  const textoMensaje = String(req.body.texto || '').trim();
+  const idPracticante = req.body.id_practicante;
+  if (textoMensaje === '' || textoMensaje.length > 255) {
+    res.redirect(303, menuEntrenador('vacio', idPracticante, idAdministrador));
+    return;
+  }
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null || !Number.isInteger(idAdministrador) || idAdministrador <= 0) {
+    res.redirect(303, menuEntrenador('ajeno', idPracticante, idAdministrador));
+    return;
+  }
+  try {
+    const [admin] = await base.query(
+      "SELECT id_usuario FROM USUARIO WHERE id_usuario = ? AND rol = 'administrador'",
+      [idAdministrador]
+    );
+    if (admin.length === 0) {
+      res.redirect(303, menuEntrenador('ajeno', idPracticante, 0));
+      return;
+    }
+    await base.query(
+      'INSERT INTO MENSAJE (id_administrador, id_entrenador, id_autor, texto) VALUES (?, ?, ?, ?)',
+      [idAdministrador, idEntrenador, req.session.id_usuario, textoMensaje]
+    );
+    res.redirect(303, menuEntrenador('enviado', idPracticante, idAdministrador));
+  } catch (error) {
+    res.status(500).send('<p>No se pudo guardar. ' + texto(error.message) + '</p>');
+  }
+});
+
+// Borra un mensaje de la conversación de este entrenador con ese administrador.
+app.post('/entrenador/mensaje/borrar', async (req, res) => {
+  const idMensaje = Number(req.body.id_mensaje);
+  const idAdministrador = Number(req.body.id_administrador);
+  const idPracticante = req.body.id_practicante;
+  const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
+  if (idEntrenador === null || !Number.isInteger(idMensaje) || idMensaje <= 0) {
+    res.redirect(303, menuEntrenador('ajeno', idPracticante, idAdministrador));
+    return;
+  }
+  try {
+    const [resultado] = await base.query(
+      'DELETE FROM MENSAJE WHERE id_mensaje = ? AND id_entrenador = ?',
+      [idMensaje, idEntrenador]
+    );
+    res.redirect(303, menuEntrenador(resultado.affectedRows === 0 ? 'ajeno' : 'quitado', idPracticante, idAdministrador));
   } catch (error) {
     res.status(500).send('<p>No se pudo borrar. ' + texto(error.message) + '</p>');
   }
@@ -2205,7 +3188,7 @@ app.post('/entrenador/consultas/borrar', async (req, res) => {
   const idConsulta = Number(req.body.id_consulta);
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
   if (idEntrenador === null || !Number.isInteger(idConsulta) || idConsulta <= 0) {
-    res.redirect(303, menuEntrenador('ajena', req.body.id_practicante));
+    res.redirect(303, menuEntrenador('ajena', req.body.id_practicante, req.body.id_administrador));
     return;
   }
   try {
@@ -2213,7 +3196,7 @@ app.post('/entrenador/consultas/borrar', async (req, res) => {
       'DELETE FROM CONSULTA WHERE id_consulta = ? AND id_entrenador = ?',
       [idConsulta, idEntrenador]
     );
-    res.redirect(303, menuEntrenador(resultado.affectedRows === 0 ? 'ajena' : 'borrada', req.body.id_practicante));
+    res.redirect(303, menuEntrenador(resultado.affectedRows === 0 ? 'ajena' : 'borrada', req.body.id_practicante, req.body.id_administrador));
   } catch (error) {
     res.status(500).send('<p>No se pudo borrar. ' + texto(error.message) + '</p>');
   }

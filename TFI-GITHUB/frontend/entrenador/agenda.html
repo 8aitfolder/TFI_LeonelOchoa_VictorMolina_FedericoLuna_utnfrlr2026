@@ -18,7 +18,7 @@
     <label class="extender" for="menu-panel"><span>Extender menú</span><svg class="ico-abrir" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M13 9l3 3-3 3"/></svg><svg class="ico-cerrar" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/></svg></label>
   <nav>
     <a href="menu.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg><span>Menú</span></a>
-    <a href="ejercicios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9v6M3.5 10.5v3M18 9v6M20.5 10.5v3M6 12h12"/></svg><span>Ejercicios</span></a>
+    <a href="ejercicios.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9v6M3.5 10.5v3M18 9v6M20.5 10.5v3M6 12h12"/></svg><span>Crear Ejercicio</span></a>
     <a href="rutina.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10"/><circle cx="5" cy="7" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17" r="1"/></svg><span>Rutina</span></a>
     <a href="asignacion.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/><path d="M11 12h2"/></svg><span>Asignación</span></a>
     <a href="agenda.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></svg><span>Agenda</span></a>
@@ -29,7 +29,7 @@
   <main>
     <h1>Agenda</h1>
 
-    <!-- Guarda el turno del entrenador de la sesión. El día es el día de la semana. -->
+    <!-- Guarda el rango del entrenador de la sesión. Cada hora del rango queda como un turno. -->
     <form method="post" action="/entrenador/agenda">
       <p>
         <label for="dia">Día</label>
@@ -45,8 +45,12 @@
         </select>
       </p>
       <p>
-        <label for="hora">Hora</label>
-        <input id="hora" name="hora" type="time" required>
+        <label for="desde">Desde</label>
+        <input id="desde" name="desde" type="time" step="3600" required>
+      </p>
+      <p>
+        <label for="hasta">Hasta</label>
+        <input id="hasta" name="hasta" type="time" step="3600" required>
       </p>
       <p>
         <label for="cupo">Cupo</label>
@@ -64,6 +68,36 @@
     </form>
     <p id="aviso"></p>
 
+    <!-- Saca un rango ya guardado. Hasta no entra, igual que al guardar. -->
+    <h2>Sacar horario</h2>
+    <form method="get" action="/entrenador/agenda.html">
+      <input type="hidden" name="sacar" value="1">
+      <p>
+        <label for="dia-sacar">Día</label>
+        <select id="dia-sacar" name="dia" required>
+          <option value="">Elegir día</option>
+          <option value="lunes">lunes</option>
+          <option value="martes">martes</option>
+          <option value="miercoles">miércoles</option>
+          <option value="jueves">jueves</option>
+          <option value="viernes">viernes</option>
+          <option value="sabado">sábado</option>
+          <option value="domingo">domingo</option>
+          <option value="todos">Todos los días</option>
+        </select>
+      </p>
+      <p>
+        <label for="desde-sacar">Desde</label>
+        <input id="desde-sacar" name="desde" type="time" step="3600" required>
+      </p>
+      <p>
+        <label for="hasta-sacar">Hasta</label>
+        <input id="hasta-sacar" name="hasta" type="time" step="3600" required>
+      </p>
+      <button type="submit">Sacar</button>
+    </form>
+    <div id="confirmar-sacar"></div>
+
     <!-- Cada turno muestra las aceptadas y los lugares que quedan. -->
     <h2>Turnos</h2>
     <table>
@@ -75,6 +109,7 @@
           <th>Tipo</th>
           <th>Aceptadas</th>
           <th>Lugares</th>
+          <th>Sacar</th>
         </tr>
       </thead>
       <tbody id="lista-turnos"></tbody>

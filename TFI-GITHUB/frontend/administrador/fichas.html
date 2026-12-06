@@ -30,6 +30,7 @@
 
   <main>
     <h1>Fichas</h1>
+    <p id="aviso"></p>
 
     <!-- Lista practicantes con estado, turno aceptado y cuota al día. -->
     <h2>Practicantes</h2>
@@ -40,10 +41,45 @@
           <th>Estado</th>
           <th>Turno aceptado</th>
           <th>Cuota al día</th>
+          <th>Ficha</th>
         </tr>
       </thead>
       <tbody id="lista-practicantes"></tbody>
     </table>
+
+    <!-- Saca un rango de un entrenador. Hasta no entra. -->
+    <h2>Sacar horario</h2>
+    <form method="get" action="/administrador/fichas.html">
+      <input type="hidden" name="sacar" value="1">
+      <p>
+        <label for="entrenador-sacar">Entrenador</label>
+        <select id="entrenador-sacar" name="id_entrenador" required></select>
+      </p>
+      <p>
+        <label for="dia-sacar">Día</label>
+        <select id="dia-sacar" name="dia" required>
+          <option value="">Elegir día</option>
+          <option value="lunes">lunes</option>
+          <option value="martes">martes</option>
+          <option value="miercoles">miércoles</option>
+          <option value="jueves">jueves</option>
+          <option value="viernes">viernes</option>
+          <option value="sabado">sábado</option>
+          <option value="domingo">domingo</option>
+          <option value="todos">Todos los días</option>
+        </select>
+      </p>
+      <p>
+        <label for="desde-sacar">Desde</label>
+        <input id="desde-sacar" name="desde" type="time" step="3600" required>
+      </p>
+      <p>
+        <label for="hasta-sacar">Hasta</label>
+        <input id="hasta-sacar" name="hasta" type="time" step="3600" required>
+      </p>
+      <button type="submit">Sacar horario</button>
+    </form>
+    <div id="confirmar-sacar"></div>
 
     <!-- Lista entrenadores con horarios y cantidad de practicantes a cargo. -->
     <h2>Entrenadores</h2>

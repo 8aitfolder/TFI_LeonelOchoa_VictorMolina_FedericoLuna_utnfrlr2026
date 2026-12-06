@@ -81,7 +81,10 @@
 
   function cubrir() {
     var medida = marco.getBoundingClientRect();
-    var densidad = Math.min(window.devicePixelRatio || 1, 2);
+    var densidad = window.devicePixelRatio || 1;
+    // En una pantalla grande el lienzo se dibuja con más puntos para que el trazo no se vea blando.
+    if (medida.width >= 640) densidad = Math.max(densidad, 2);
+    densidad = Math.min(densidad, medida.width >= 640 ? 3 : 2);
     var pxAncho = Math.max(1, Math.round(medida.width * densidad));
     var pxAlto = Math.max(1, Math.round(medida.height * densidad));
     if (lienzo.width !== pxAncho || lienzo.height !== pxAlto) {
