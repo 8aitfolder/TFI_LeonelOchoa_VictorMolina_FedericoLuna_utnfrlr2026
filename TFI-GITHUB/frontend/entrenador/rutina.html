@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/css/atlas.css">
   <title>Rutina — Entrenador</title>
+<script>(function(){try{var t=localStorage.getItem("atlas-tema")||"original";if(["original","claro","oscuro","alto"].indexOf(t)<0)t="original";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","original");}})();</script>
 </head>
 <body>
   <!-- La barra muestra los íconos. El botón la ensancha y aparecen los nombres. -->
@@ -77,9 +78,10 @@
           <option value="">Elegir rutina</option>
         </select>
       </p>
-      <p>
-        <label for="id_ejercicio">Ejercicio</label>
-        <select id="id_ejercicio" name="id_ejercicio" required>
+      <p class="elegir-ejercicio">
+        <label for="buscar-ejercicio">Ejercicio</label>
+        <input id="buscar-ejercicio" type="search" maxlength="80" autocomplete="off">
+        <select id="id_ejercicio" name="id_ejercicio" size="10" data-vacio="Elegir ejercicio" required>
           <option value="">Elegir ejercicio</option>
         </select>
       </p>
@@ -102,5 +104,6 @@
    <!-- Muestra los ejercicios separados por rutina. -->
    <div id="lista-rutinas"></div>
   </main>
+<script src="/js/atlas-tema.js"></script>
 </body>
 </html>

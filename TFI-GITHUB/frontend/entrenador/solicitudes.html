@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="../css/atlas.css">
   <title>Solicitudes — Entrenador</title>
+<script>(function(){try{var t=localStorage.getItem("atlas-tema")||"original";if(["original","claro","oscuro","alto"].indexOf(t)<0)t="original";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","original");}})();</script>
 </head>
 <body>
   <!-- La barra muestra los íconos. El botón la ensancha y aparecen los nombres. -->
@@ -28,9 +29,10 @@
 
   <main>
     <h1>Solicitudes</h1>
-
-    <!-- Lista los pedidos que todavía no se decidieron. Aceptar o rechazar pide confirmación. -->
     <p id="aviso-cupo"></p>
+
+    <!-- Pedidos nuevos. Aceptar o rechazar pide confirmación. -->
+    <h2>Pedidos</h2>
     <table>
       <thead>
         <tr>
@@ -41,6 +43,33 @@
       </thead>
       <tbody id="lista-solicitudes"></tbody>
     </table>
+
+    <!-- Pedidos de baja del turno aceptado. Aceptar o rechazar pide confirmación. -->
+    <h2>Pedidos de baja</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Practicante</th>
+          <th>Turno</th>
+          <th>Decidir</th>
+        </tr>
+      </thead>
+      <tbody id="lista-bajas"></tbody>
+    </table>
+
+    <!-- Practicantes con el turno aceptado. Dar de baja pide confirmación. -->
+    <h2>Clase</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Practicante</th>
+          <th>Turno</th>
+          <th>Baja</th>
+        </tr>
+      </thead>
+      <tbody id="lista-clase"></tbody>
+    </table>
   </main>
+<script src="/js/atlas-tema.js"></script>
 </body>
 </html>

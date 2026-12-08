@@ -8,15 +8,106 @@
   src: url("../fonts/plus-jakarta-sans.woff2") format("woff2");
 }
 
-:root {
+/* Tema original: el que venía usando la app. */
+:root,
+html[data-tema="original"] {
   --texto: #f5f5f8;
   --suave: #9a9aad;
   --acento: #7b5cff;
   --acento-activo: #6846f0;
+  --acento-fondo: #3d2d86;
+  --acento-borde: #9a80ff;
+  --acento-sombra: rgba(123, 92, 255, 0.28);
   --papel: #17171f;
   --borde: rgba(255, 255, 255, 0.08);
   --linea: rgba(255, 255, 255, 0.08);
   --campo: #101016;
+  --fondo: #0c0c12;
+  --panel: #12121a;
+  --panel-2: #1c2430;
+  --panel-3: #1c1c26;
+  --sombra: rgba(0, 0, 0, 0.35);
+  --mancha-1: rgba(123, 92, 255, 0.28);
+  --mancha-2: rgba(104, 70, 240, 0.16);
+  --mancha-3: rgba(123, 92, 255, 0.12);
+  --gradiente-fondo: linear-gradient(180deg, #12121a, #0c0c12 46%, #101018);
+  --figura: #ffffff;
+  --esquema: dark;
+}
+
+html[data-tema="oscuro"] {
+  --texto: #eef0f5;
+  --suave: #8b93a7;
+  --acento: #6aa8ff;
+  --acento-activo: #4f8ff0;
+  --acento-fondo: #1a3358;
+  --acento-borde: #6aa8ff;
+  --acento-sombra: rgba(106, 168, 255, 0.28);
+  --papel: #0e1118;
+  --borde: rgba(255, 255, 255, 0.1);
+  --linea: rgba(255, 255, 255, 0.1);
+  --campo: #080a10;
+  --fondo: #07090f;
+  --panel: #121722;
+  --panel-2: #182033;
+  --panel-3: #151c2b;
+  --sombra: rgba(0, 0, 0, 0.5);
+  --mancha-1: rgba(106, 168, 255, 0.2);
+  --mancha-2: rgba(79, 143, 240, 0.12);
+  --mancha-3: rgba(106, 168, 255, 0.08);
+  --gradiente-fondo: linear-gradient(180deg, #101522, #07090f 46%, #0b0f18);
+  --figura: #eef0f5;
+  --esquema: dark;
+}
+
+html[data-tema="claro"] {
+  --texto: #1c1f2a;
+  --suave: #5b6172;
+  --acento: #2f5bdb;
+  --acento-activo: #2448b5;
+  --acento-fondo: #dbe4ff;
+  --acento-borde: #2f5bdb;
+  --acento-sombra: rgba(47, 91, 219, 0.22);
+  --papel: #ffffff;
+  --borde: rgba(28, 31, 42, 0.12);
+  --linea: rgba(28, 31, 42, 0.12);
+  --campo: #f3f4f8;
+  --fondo: #e9ebf2;
+  --panel: #ffffff;
+  --panel-2: #f7f8fb;
+  --panel-3: #eef0f6;
+  --sombra: rgba(28, 31, 42, 0.12);
+  --mancha-1: rgba(47, 91, 219, 0.14);
+  --mancha-2: rgba(36, 72, 181, 0.1);
+  --mancha-3: rgba(47, 91, 219, 0.08);
+  --gradiente-fondo: linear-gradient(180deg, #f5f6fa, #e9ebf2 46%, #e4e7f0);
+  --figura: #1c1f2a;
+  --esquema: light;
+}
+
+html[data-tema="alto"] {
+  --texto: #ffffff;
+  --suave: #ffe600;
+  --acento: #ffe600;
+  --acento-activo: #ffd000;
+  --acento-fondo: #000000;
+  --acento-borde: #ffe600;
+  --acento-sombra: transparent;
+  --papel: #000000;
+  --borde: #ffffff;
+  --linea: #ffffff;
+  --campo: #000000;
+  --fondo: #000000;
+  --panel: #000000;
+  --panel-2: #111111;
+  --panel-3: #000000;
+  --sombra: transparent;
+  --mancha-1: transparent;
+  --mancha-2: transparent;
+  --mancha-3: transparent;
+  --gradiente-fondo: #000000;
+  --figura: #ffe600;
+  --esquema: dark;
 }
 
 * {
@@ -26,21 +117,21 @@
 html {
   min-height: 100%;
   overflow-x: hidden;
-  background: #0c0c12;
-  color-scheme: dark;
+  background: var(--fondo);
+  color-scheme: var(--esquema);
 }
 
-/* El fondo es negro con manchas violeta, detrás de los paneles. */
+/* El fondo va detrás de los paneles. */
 body::before {
   content: "";
   position: fixed;
   z-index: -1;
   inset: -18%;
   background:
-    radial-gradient(circle at 14% 8%, rgba(123, 92, 255, 0.28) 0%, transparent 26%),
-    radial-gradient(circle at 88% 18%, rgba(104, 70, 240, 0.16) 0%, transparent 24%),
-    radial-gradient(circle at 70% 92%, rgba(123, 92, 255, 0.12) 0%, transparent 28%),
-    linear-gradient(180deg, #12121a, #0c0c12 46%, #101018);
+    radial-gradient(circle at 14% 8%, var(--mancha-1) 0%, transparent 26%),
+    radial-gradient(circle at 88% 18%, var(--mancha-2) 0%, transparent 24%),
+    radial-gradient(circle at 70% 92%, var(--mancha-3) 0%, transparent 28%),
+    var(--gradiente-fondo);
   filter: blur(18px);
 }
 
@@ -61,7 +152,7 @@ main {
   background: var(--papel);
   border: 1px solid var(--borde);
   border-radius: 22px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 40px var(--sombra);
 }
 
 header {
@@ -88,6 +179,44 @@ header a {
 
 header a:hover {
   text-decoration: underline;
+}
+
+/* Selector de tema: color solamente; no cambia pantallas ni datos. */
+.tema-caja {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.tema-caja label {
+  margin: 0;
+  color: var(--suave);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tema-caja select,
+#atlas-tema {
+  width: auto;
+  min-width: 8.5rem;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.88rem;
+}
+
+body.pagina-ingreso .tema-caja {
+  position: fixed;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 5;
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  background: var(--papel);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px var(--sombra);
 }
 
 /* La barra queda fija. Cerrada muestra íconos. El control la ensancha y aparecen los nombres. */
@@ -130,8 +259,8 @@ body:has(.menu-control:checked) {
   padding: 0.75rem 0.45rem;
   overflow-x: hidden;
   overflow-y: auto;
-  background: #101016;
-  color: #f5f5f8;
+  background: var(--campo);
+  color: var(--texto);
   border-right: 1px solid var(--borde);
 }
 
@@ -209,7 +338,7 @@ body:has(.menu-control:checked) {
   min-height: 2.6rem;
   padding: 0.35rem;
   border-radius: 12px;
-  color: #f5f5f8;
+  color: var(--texto);
   text-decoration: none;
 }
 
@@ -292,7 +421,7 @@ input,
 select {
   width: 100%;
   padding: 0.7rem 0.85rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--borde);
   border-radius: 14px;
   background: var(--campo);
   color: var(--texto);
@@ -302,7 +431,7 @@ input[type="checkbox"] {
   width: 1.15rem;
   height: 1.15rem;
   padding: 0;
-  accent-color: #7b5cff;
+  accent-color: var(--acento);
 }
 
 label.tick {
@@ -317,13 +446,25 @@ input:disabled {
 }
 
 input::placeholder {
-  color: #6f6f82;
+  color: var(--suave);
 }
 
 input:focus,
 select:focus {
-  outline: 2px solid rgba(123, 92, 255, 0.55);
+  outline: 2px solid var(--acento);
   outline-offset: 1px;
+}
+
+.elegir-ejercicio,
+.elegir-lista {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.elegir-ejercicio select[size],
+.elegir-lista select[size] {
+  min-height: 11rem;
+  padding: 0.35rem;
 }
 
 button {
@@ -333,8 +474,17 @@ button {
   border-radius: 999px;
   background: var(--acento);
   color: #ffffff;
-  box-shadow: 0 10px 22px rgba(123, 92, 255, 0.28);
+  box-shadow: 0 10px 22px var(--acento-sombra);
   cursor: pointer;
+}
+
+html[data-tema="claro"] button {
+  color: #ffffff;
+}
+
+html[data-tema="alto"] button {
+  border: 2px solid #ffffff;
+  color: #000000;
 }
 
 button:hover {
@@ -349,11 +499,23 @@ table {
 
 th,
 td {
-  padding: 0.75rem 0.25rem;
+  padding: 0.7rem 0.55rem;
   border-bottom: 1px solid var(--linea);
   text-align: left;
   font-weight: 400;
+  vertical-align: top;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#tablero table {
+  font-size: 0.92rem;
+}
+
+#tablero th,
+#tablero td {
+  padding: 0.65rem 0.5rem;
 }
 
 .icono-ejercicio {
@@ -392,7 +554,7 @@ th {
   padding: 0.85rem 1rem;
   border: 1px solid var(--borde);
   border-radius: 16px;
-  background: #12121a;
+  background: var(--panel);
 }
 
 #tablero .cifra strong {
@@ -406,7 +568,7 @@ th {
   color: var(--suave);
 }
 
-/* Los practicantes que escribieron. El elegido queda marcado y abre su chat. */
+/* Los chats iniciados van en lista. El elegido queda marcado. */
 #tablero .chats {
   display: flex;
   flex-wrap: wrap;
@@ -414,19 +576,88 @@ th {
   margin: 0.35rem 0 0.2rem;
 }
 
+#tablero .chats.chats-lista {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
 #tablero .chats a {
-  padding: 0.32rem 0.75rem;
+  padding: 0.55rem 0.85rem;
   border: 1px solid var(--borde);
-  border-radius: 999px;
-  background: #12121a;
+  border-radius: 12px;
+  background: var(--panel);
   color: var(--texto);
   text-decoration: none;
+}
+
+#tablero .chats.chats-lista a {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 #tablero .chats a[aria-current="page"] {
   border-color: var(--acento);
   background: var(--acento);
   color: #ffffff;
+}
+
+#tablero .chats.chats-lista a[hidden] {
+  display: none !important;
+}
+
+#tablero #chat {
+  margin: 0.85rem 0 1.2rem;
+}
+
+#tablero .buscar-chat {
+  margin: 0.35rem 0 0.75rem;
+}
+
+#tablero .buscar-chat .pedir-semana,
+#tablero .chat-abierto .pedir-semana {
+  margin: 0.55rem 0 0;
+}
+
+#tablero .buscar-chat button,
+#tablero .chat-abierto .pedir-semana button {
+  width: 100%;
+}
+
+#tablero .chats-titulo {
+  margin: 1rem 0 0.35rem;
+  font-size: 1rem;
+  color: var(--suave);
+  font-weight: 600;
+}
+
+#tablero .chats-iniciar a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  border-radius: 12px;
+}
+
+#tablero .chats-iniciar .iniciar-chat {
+  color: #ddd6ff;
+  font-size: 0.85rem;
+}
+
+#tablero .chat-abierto {
+  margin-top: 0.75rem;
+  padding: 0.85rem 0.9rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--campo);
+}
+
+#tablero .chat-titulo {
+  margin: 0 0 0.55rem;
+  color: var(--texto);
+  font-weight: 600;
 }
 
 /* La pregunta queda arriba y la respuesta abajo. No van en columnas. */
@@ -442,12 +673,12 @@ th {
   padding: 0.75rem 0.95rem;
   border: 1px solid var(--borde);
   border-radius: 16px;
-  background: #12121a;
+  background: var(--panel);
 }
 
 #tablero .mensaje.respuesta {
   margin-left: 1.5rem;
-  background: #1c1c26;
+  background: var(--panel-3);
 }
 
 #tablero .mensaje .quien {
@@ -490,6 +721,50 @@ th {
   border: 1px solid var(--acento);
 }
 
+/* En pantallas medianas las tablas del inicio pasan a fichas para que el texto entre. */
+@media (max-width: 900px) {
+  #tablero table,
+  #tablero tbody,
+  #tablero tr,
+  #tablero td {
+    display: block;
+    width: 100%;
+  }
+
+  #tablero thead {
+    display: none;
+  }
+
+  #tablero tbody tr {
+    margin: 0 0 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    background: var(--panel-2);
+  }
+
+  #tablero tbody tr + tr {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  #tablero td {
+    padding: 0.35rem 0;
+    border-bottom: 0;
+  }
+
+  #tablero td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    margin-bottom: 0.15rem;
+    color: var(--suave);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
 /* Por debajo de 700 px la barra sigue en íconos. Al extenderse tapa un tramo, no empuja la página. */
 @media (max-width: 700px) {
   body:has(.barra),
@@ -513,7 +788,7 @@ th {
   }
 
   input:not(.menu-control):not([type="checkbox"]),
-  select,
+  select:not(#atlas-tema),
   button {
     width: 100%;
   }
@@ -589,73 +864,68 @@ body.pagina-ingreso main form {
   backdrop-filter: blur(4px);
 }
 
+/* El campo queda opaco para que lo escrito se lea encima de la figura. */
 body.pagina-ingreso input {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-color: var(--borde);
+  background: var(--campo);
+  color: var(--texto);
+  caret-color: var(--texto);
+  box-shadow: inset 0 1px 0 var(--borde);
+}
+
+body.pagina-ingreso input:-webkit-autofill,
+body.pagina-ingreso input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--texto);
+  caret-color: var(--texto);
+  box-shadow: 0 0 0 1000px var(--campo) inset;
+}
+
+body.pagina-ingreso .atlas-figura path {
+  fill: var(--figura);
+}
+
+body.pagina-ingreso .atlas-nombre {
+  fill: var(--figura);
 }
 
 body.pagina-ingreso .campo-usuario {
   margin: 0 0 1rem;
 }
 
-/* Si no coincide, el texto queda dentro del campo de usuario. Al enfocarlo, se puede escribir. */
+/* Si no coincide, el aviso queda debajo del usuario y no cubre lo escrito. */
 body.pagina-ingreso .globo {
-  position: relative;
   display: block;
 }
 
 body.pagina-ingreso #aviso {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
   display: none;
-  align-items: center;
-  margin: 0;
+  margin: 0.45rem 0 0;
   padding: 0.55rem 0.85rem;
   border-radius: 14px;
   background: rgba(22, 18, 32, 0.94);
   color: #ffc9d2;
   font-size: 0.92rem;
   line-height: 1.25;
-  pointer-events: none;
 }
 
 body.pagina-ingreso #aviso:not(:empty) {
-  display: flex;
-}
-
-body.pagina-ingreso .globo:has(#aviso:not(:empty)) input {
-  min-height: 3.5rem;
-  color: transparent;
-  caret-color: transparent;
-}
-
-body.pagina-ingreso .globo:focus-within #aviso {
-  display: none;
-}
-
-body.pagina-ingreso .globo:focus-within input {
-  color: var(--texto);
-  caret-color: var(--texto);
+  display: block;
 }
 
 body.pagina-ingreso button {
   width: 100%;
   margin-top: 0.55rem;
   padding: 0.82rem 1.2rem;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--borde);
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(154, 128, 255, 0.96), rgba(104, 70, 240, 0.9));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    0 12px 26px rgba(104, 70, 240, 0.34);
+  background: var(--acento);
+  box-shadow: 0 12px 26px var(--acento-sombra);
   font-weight: 600;
   letter-spacing: 0.03em;
 }
 
 body.pagina-ingreso button:hover {
-  background: linear-gradient(180deg, rgba(172, 150, 255, 1), rgba(116, 84, 246, 0.96));
+  background: var(--acento-activo);
 }
 
 /* El título del ingreso entra en el ancho del formulario y no baja de línea. */
@@ -699,7 +969,7 @@ body.pagina-ingreso .atlas-escena {
 }
 
 .atlas-nombre {
-  fill: #f4f6fb;
+  fill: var(--figura);
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 36px;
   letter-spacing: 0.18em;
@@ -762,6 +1032,306 @@ body.pagina-ingreso .atlas-escena {
     width: 100%;
     padding: 1.6rem 1.1rem;
   }
+}
+
+/* Se elige el día y debajo salen las 24 horas. El horario que se puede pedir va en violeta. */
+body.pagina-horarios .dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.85rem;
+}
+
+body.pagina-horarios .dias a {
+  flex: 1 1 calc(25% - 0.4rem);
+  min-width: 4.5rem;
+  padding: 0.55rem 0.35rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--texto);
+  text-align: center;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+body.pagina-horarios .dias a.dia-elegido {
+  border-color: var(--acento);
+  background: var(--acento-fondo);
+  color: var(--texto);
+}
+
+body.pagina-horarios .dia-horas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+body.pagina-horarios .hora-fila {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0.45rem;
+  align-items: start;
+}
+
+body.pagina-horarios .hora-marca {
+  padding-top: 0.55rem;
+  color: var(--suave);
+  font-size: 0.88rem;
+}
+
+body.pagina-horarios .hora-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+body.pagina-horarios .hora-vacia {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+body.pagina-horarios .hora-libre {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--acento-borde);
+  border-radius: 12px;
+  background: var(--acento-fondo);
+  color: var(--texto);
+  cursor: pointer;
+  line-height: 1.25;
+}
+
+body.pagina-horarios .hora-libre input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+body.pagina-horarios .hora-libre span:last-child {
+  color: var(--suave);
+  font-size: 0.82rem;
+}
+
+body.pagina-horarios .hora-libre:has(input:focus-visible),
+body.pagina-horarios .hora-libre:has(input:checked) {
+  background: var(--acento-activo);
+  border-color: var(--acento-borde);
+}
+
+body.pagina-horarios .hora-en-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--texto);
+  cursor: pointer;
+  line-height: 1.25;
+}
+
+body.pagina-horarios .hora-en-agenda input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+body.pagina-horarios .hora-en-agenda span:last-child {
+  color: var(--suave);
+  font-size: 0.82rem;
+}
+
+body.pagina-horarios .hora-en-agenda:has(input:focus-visible),
+body.pagina-horarios .hora-en-agenda:has(input:checked) {
+  border-color: #9ab0ff;
+  background: #243044;
+}
+
+body.pagina-horarios .agenda-campos {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0 0 0.85rem;
+}
+
+body.pagina-horarios .agenda-acciones,
+.confirmar-accion .agenda-acciones {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.9rem 0 0;
+}
+
+body.pagina-horarios .agenda-acciones button,
+.confirmar-accion .agenda-acciones button {
+  width: 100%;
+}
+
+#confirmar-sacar:not(:empty),
+.confirmar-accion {
+  margin: 1rem 0 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+#confirmar-sacar:not(:empty) p,
+.confirmar-accion p {
+  margin: 0 0 0.75rem;
+}
+
+body.pagina-caja .caja-bloque {
+  margin: 0 0 1rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: var(--panel-2);
+}
+
+body.pagina-caja .caja-bloque h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+body.pagina-caja .caja-bloque form {
+  margin: 0 0 0.75rem;
+}
+
+body.pagina-caja .caja-bloque button {
+  width: 100%;
+}
+
+body.pagina-horarios .ficha-buscar {
+  margin: 0 0 0.85rem;
+}
+
+body.pagina-horarios .ficha-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* En el celular las filas pasan a display:block; sin esto se ven todas y se ignora la página. */
+[hidden],
+tr[hidden],
+td[hidden],
+.ficha-item[hidden],
+#tablero tr[hidden],
+#tablero tbody tr[hidden],
+#lista-deben tr[hidden],
+#lista-deben-entrenador tr[hidden] {
+  display: none !important;
+}
+
+.paginas-lista {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.55rem;
+  align-items: center;
+  margin: 0.85rem 0 0;
+}
+
+.paginas-lista button {
+  width: 100%;
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.9rem;
+  box-shadow: none;
+}
+
+.paginas-lista button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.paginas-lista span {
+  color: var(--suave);
+  font-size: 0.9rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+body.pagina-horarios .ficha-item {
+  margin: 0;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: var(--panel-2);
+}
+
+body.pagina-horarios .ficha-item p {
+  margin: 0 0 0.35rem;
+}
+
+body.pagina-horarios .ficha-item .ficha-nombre {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+body.pagina-horarios .ficha-item .ficha-dato {
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+body.pagina-horarios .ficha-item form {
+  margin-top: 0.65rem;
+}
+
+body.pagina-horarios .ficha-item button {
+  width: 100%;
+}
+
+body.pagina-horarios .hora-pedida,
+body.pagina-horarios .hora-tomada {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 12px;
+  line-height: 1.25;
+}
+
+body.pagina-horarios .hora-pedida {
+  background: var(--panel-2);
+  color: #d5d8e6;
+}
+
+body.pagina-horarios .hora-tomada {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--suave);
+}
+
+body.pagina-horarios .hora-pedida span,
+body.pagina-horarios .hora-tomada span {
+  display: block;
+  color: var(--suave);
+  font-size: 0.82rem;
+}
+
+body.pagina-horarios .pedir-semana {
+  margin: 0.9rem 0 0;
+}
+
+body.pagina-horarios .pedir-semana button {
+  width: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

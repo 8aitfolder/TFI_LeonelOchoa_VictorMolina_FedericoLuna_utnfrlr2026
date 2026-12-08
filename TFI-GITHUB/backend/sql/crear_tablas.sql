@@ -30,7 +30,7 @@ CREATE TABLE ENTRENADOR (
 );
 
 -- Un practicante es un usuario, a cargo de un entrenador.
--- cuota_al_dia queda en 1 cuando tiene un cobro en el mes que se mira.
+-- cuota_al_dia queda en 1 cuando tiene un cobro mayor que 0 en el mes que se mira.
 CREATE TABLE PRACTICANTE (
   id_practicante INT NOT NULL AUTO_INCREMENT,
   id_usuario INT NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE PRACTICANTE (
 );
 
 -- Agenda del entrenador. tipo es libre o con entrenador.
--- El cupo es la cantidad de lugares. Solo las solicitudes aceptadas lo ocupan.
+-- El cupo es la cantidad de lugares. Lo ocupan las aceptadas y las bajas pedidas.
 CREATE TABLE TURNO (
   id_turno INT NOT NULL AUTO_INCREMENT,
   id_entrenador INT NOT NULL,
@@ -65,7 +65,8 @@ CREATE TABLE SOLICITUD (
   id_solicitud INT NOT NULL AUTO_INCREMENT,
   id_practicante INT NOT NULL,
   id_turno INT NOT NULL,
-  estado ENUM('pendiente', 'aceptada', 'rechazada') NOT NULL DEFAULT 'pendiente',
+  -- baja_pedida: el practicante pidió salir del turno aceptado.
+  estado ENUM('pendiente', 'aceptada', 'rechazada', 'baja_pedida') NOT NULL DEFAULT 'pendiente',
   PRIMARY KEY (id_solicitud),
   CONSTRAINT fk_solicitud_practicante
     FOREIGN KEY (id_practicante) REFERENCES PRACTICANTE (id_practicante),
@@ -140,7 +141,7 @@ CREATE TABLE CONSULTA (
 );
 
 -- Cobro o pago. Lo registra un usuario administrador.
--- El cobro exige practicante. El pago puede quedar sin practicante y el detalle va en el concepto.
+-- El cobro exige practicante y método de pago. El pago puede quedar sin practicante y el detalle va en el concepto.
 CREATE TABLE MOVIMIENTO (
   id_movimiento INT NOT NULL AUTO_INCREMENT,
   id_usuario INT NOT NULL,
@@ -148,6 +149,7 @@ CREATE TABLE MOVIMIENTO (
   fecha DATE NOT NULL,
   concepto VARCHAR(160) NOT NULL,
   monto DECIMAL(10, 2) NOT NULL,
+  metodo_pago ENUM('efectivo', 'transferencia', 'debito', 'credito', 'mercado pago') NULL,
   tipo ENUM('cobro', 'pago') NOT NULL,
   PRIMARY KEY (id_movimiento),
   CONSTRAINT fk_movimiento_usuario

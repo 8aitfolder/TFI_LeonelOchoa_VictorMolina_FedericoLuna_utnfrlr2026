@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/css/atlas.css">
   <title>Horarios — Practicante</title>
+<script>(function(){try{var t=localStorage.getItem("atlas-tema")||"original";if(["original","claro","oscuro","alto"].indexOf(t)<0)t="original";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","original");}})();</script>
 </head>
-<body>
+<body class="pagina-horarios">
   <!-- La barra muestra los íconos. El botón la ensancha y aparecen los nombres. -->
   <input id="menu-panel" class="menu-control" type="checkbox">
   <header>
@@ -31,23 +32,13 @@
     <h2>Hoy</h2>
     <div id="hoy"></div>
 
-    <!-- Lista los turnos. Cada fila trae el botón Pedir cuando el programa la carga. -->
-    <table>
-      <thead>
-        <tr>
-          <th>Día</th>
-          <th>Hora</th>
-          <th>Entrenador</th>
-          <th>Tipo</th>
-          <th>Lugares</th>
-          <th>Pedir</th>
-        </tr>
-      </thead>
-      <tbody id="lista-turnos"></tbody>
-    </table>
+    <!-- Se elige el día y ahí se ven las 24 horas. El horario que se puede pedir va marcado. -->
+    <h2>Semana</h2>
+    <div id="semana"></div>
 
-    <!-- Muestra los pedidos de este practicante: pendiente, aceptada o rechazada. -->
+    <!-- Muestra los pedidos de este practicante. Si está aceptado, puede pedir la baja. -->
     <h2>Pedidos</h2>
+    <div id="confirmar-baja"></div>
     <table>
       <thead>
         <tr>
@@ -55,10 +46,12 @@
           <th>Hora</th>
           <th>Entrenador</th>
           <th>Estado</th>
+          <th>Baja</th>
         </tr>
       </thead>
       <tbody id="lista-pedidos"></tbody>
     </table>
   </main>
+<script src="/js/atlas-tema.js"></script>
 </body>
 </html>

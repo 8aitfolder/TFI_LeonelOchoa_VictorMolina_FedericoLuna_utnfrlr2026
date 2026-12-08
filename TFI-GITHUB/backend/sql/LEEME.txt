@@ -4,8 +4,11 @@ crear_tablas.sql crea las tablas y carga el primer administrador.
 Cuando una tabla cambie, se agrega un script nuevo. No se borra el anterior.
 ejercicios_comunes.sql deja el ejercicio sin entrenador obligatorio y carga la lista común. Cualquier entrenador puede sumarla a una rutina. Un ejercicio más de esa lista se agrega en el mismo script, sin entrenador. Volver a ejecutarlo no duplica los que ya están.
 consultas_semana.sql agrega la fecha de la consulta. A los siete días el programa la borra.
-mensajes_admin_entrenador.sql crea la conversación entre un administrador y un entrenador. No es la consulta del practicante. A los siete días el programa también la borra.
+mensajes_admin_entrenador.sql crea la conversación entre dos usuarios, sin importar el rol. Es el único canal de mensajes: la consulta del practicante pasa a este chat. A los siete días el programa también la borra.
+mensajes_entre_usuarios.sql pasa la tabla MENSAJE vieja, de administrador y entrenador, al par de usuarios. Se corre una vez si esa tabla ya estaba.
+solicitud_baja.sql suma el estado baja_pedida a SOLICITUD. El practicante pide salir del turno aceptado y el entrenador acepta, rechaza o da de baja.
 recuperacion_dia.sql anota el día en que un practicante no usa su horario fijo y elige otro más tarde. El horario fijo no cambia.
 registro_semana.sql anota los ejercicios cuando termina la hora. La rutina asignada sale de la pantalla del practicante.
+metodo_pago_cobro.sql suma el método de pago al cobro: efectivo, transferencia, débito, crédito o Mercado Pago.
 
 El primer administrador entra con el correo admin@atlas.local y la contraseña atlas2026.

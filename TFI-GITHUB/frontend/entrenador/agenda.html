@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="../css/atlas.css">
   <title>Agenda — Entrenador</title>
+<script>(function(){try{var t=localStorage.getItem("atlas-tema")||"original";if(["original","claro","oscuro","alto"].indexOf(t)<0)t="original";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","original");}})();</script>
 </head>
-<body>
+<body class="pagina-horarios">
   <!-- La barra muestra los íconos. El botón la ensancha y aparecen los nombres. -->
   <input id="menu-panel" class="menu-control" type="checkbox">
   <header>
@@ -28,92 +29,13 @@
 
   <main>
     <h1>Agenda</h1>
-
-    <!-- Guarda el rango del entrenador de la sesión. Cada hora del rango queda como un turno. -->
-    <form method="post" action="/entrenador/agenda">
-      <p>
-        <label for="dia">Día</label>
-        <select id="dia" name="dia" required>
-          <option value="">Elegir día</option>
-          <option value="lunes">lunes</option>
-          <option value="martes">martes</option>
-          <option value="miercoles">miércoles</option>
-          <option value="jueves">jueves</option>
-          <option value="viernes">viernes</option>
-          <option value="sabado">sábado</option>
-          <option value="domingo">domingo</option>
-        </select>
-      </p>
-      <p>
-        <label for="desde">Desde</label>
-        <input id="desde" name="desde" type="time" step="3600" required>
-      </p>
-      <p>
-        <label for="hasta">Hasta</label>
-        <input id="hasta" name="hasta" type="time" step="3600" required>
-      </p>
-      <p>
-        <label for="cupo">Cupo</label>
-        <input id="cupo" name="cupo" type="number" min="1" required>
-      </p>
-      <p>
-        <label for="tipo">Tipo</label>
-        <select id="tipo" name="tipo" required>
-          <option value="">Elegir tipo</option>
-          <option value="libre">libre</option>
-          <option value="con entrenador">con entrenador</option>
-        </select>
-      </p>
-      <button type="submit">Guardar</button>
-    </form>
     <p id="aviso"></p>
 
-    <!-- Saca un rango ya guardado. Hasta no entra, igual que al guardar. -->
-    <h2>Sacar horario</h2>
-    <form method="get" action="/entrenador/agenda.html">
-      <input type="hidden" name="sacar" value="1">
-      <p>
-        <label for="dia-sacar">Día</label>
-        <select id="dia-sacar" name="dia" required>
-          <option value="">Elegir día</option>
-          <option value="lunes">lunes</option>
-          <option value="martes">martes</option>
-          <option value="miercoles">miércoles</option>
-          <option value="jueves">jueves</option>
-          <option value="viernes">viernes</option>
-          <option value="sabado">sábado</option>
-          <option value="domingo">domingo</option>
-          <option value="todos">Todos los días</option>
-        </select>
-      </p>
-      <p>
-        <label for="desde-sacar">Desde</label>
-        <input id="desde-sacar" name="desde" type="time" step="3600" required>
-      </p>
-      <p>
-        <label for="hasta-sacar">Hasta</label>
-        <input id="hasta-sacar" name="hasta" type="time" step="3600" required>
-      </p>
-      <button type="submit">Sacar</button>
-    </form>
+    <!-- Se elige el día y ahí se marcan las horas para guardar o quitar. -->
+    <h2>Semana</h2>
+    <div id="semana"></div>
     <div id="confirmar-sacar"></div>
-
-    <!-- Cada turno muestra las aceptadas y los lugares que quedan. -->
-    <h2>Turnos</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Día</th>
-          <th>Hora</th>
-          <th>Cupo</th>
-          <th>Tipo</th>
-          <th>Aceptadas</th>
-          <th>Lugares</th>
-          <th>Sacar</th>
-        </tr>
-      </thead>
-      <tbody id="lista-turnos"></tbody>
-    </table>
   </main>
+<script src="/js/atlas-tema.js"></script>
 </body>
 </html>

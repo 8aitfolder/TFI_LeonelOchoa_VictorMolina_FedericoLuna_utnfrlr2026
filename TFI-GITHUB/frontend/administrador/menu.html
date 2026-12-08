@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="../css/atlas.css">
   <title>Menú — Administrador</title>
+<script>(function(){try{var t=localStorage.getItem("atlas-tema")||"original";if(["original","claro","oscuro","alto"].indexOf(t)<0)t="original";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","original");}})();</script>
 </head>
 <body>
   <!-- Muestra el rol y el camino para salir. Sin sesión, el programa vuelve al ingreso. -->
@@ -15,21 +16,18 @@
     <a href="/salir">Salir</a>
   </header>
 
-  <!-- El programa completa el inicio: cuota, mes, clases de hoy y la conversación con el entrenador. -->
+  <!-- El programa completa el inicio: cuota, mes, clases de hoy y el chat. -->
   <main id="tablero"></main>
 
   <!-- Abre cada pantalla del administrador. -->
   <aside class="barra">
     <label class="extender" for="menu-panel"><span>Extender menú</span><svg class="ico-abrir" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M13 9l3 3-3 3"/></svg><svg class="ico-cerrar" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/></svg></label>
   <nav>
-    <a href="alta-administrador.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6 19c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5"/></svg><span>Admin</span></a>
-    <a href="alta-entrenador.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6 19c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5"/><path d="M17 8.5l1.2 1.2L21 7"/></svg><span>Entrenador</span></a>
-    <a href="alta-practicante.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="2.4"/><circle cx="16" cy="9" r="2"/><path d="M4.5 18c.8-2.3 2.4-3.5 4.5-3.5s3.6 1.2 4.4 3.5"/><path d="M13.2 14.6c1.4.2 2.7.9 3.5 2.4"/></svg><span>Practicante</span></a>
-    <a href="cobro.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v6M9.5 12.2 12 14.8l2.5-2.6"/></svg><span>Cobro</span></a>
-    <a href="pago.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 16V10M9.5 11.8 12 9.2l2.5 2.6"/></svg><span>Pago</span></a>
-    <a href="mes.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></svg><span>Mes</span></a>
+    <a href="alta.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6 19c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5"/></svg><span>Alta</span></a>
+    <a href="caja.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 8v8M9 10.5h6M9 13.5h6"/></svg><span>Caja</span></a>
     <a href="fichas.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/><path d="M9 3.5h6V6H9zM9 11h6M9 15h4"/></svg><span>Fichas</span></a>
   </nav>
   </aside>
+<script src="/js/atlas-tema.js"></script>
 </body>
 </html>

@@ -94,7 +94,8 @@
     var escala = Math.max(pxAncho / ancho, pxAlto / alto);
     var sobra = pxAlto - alto * escala;
     ctx.setTransform(escala, 0, 0, escala, (pxAncho - ancho * escala) / 2 - origenX * escala, (sobra > 0 ? sobra / 2 : 0) - origenY * escala);
-    ctx.fillStyle = "#ffffff";
+    var tinta = getComputedStyle(document.documentElement).getPropertyValue('--figura').trim();
+    ctx.fillStyle = tinta || '#ffffff';
   }
 
   function suave(t) {
@@ -153,6 +154,7 @@
     }
   }
 
-  ctx.fillStyle = "#ffffff";
+  var tintaInicio = getComputedStyle(document.documentElement).getPropertyValue('--figura').trim();
+  ctx.fillStyle = tintaInicio || '#ffffff';
   requestAnimationFrame(cuadro);
 })();
