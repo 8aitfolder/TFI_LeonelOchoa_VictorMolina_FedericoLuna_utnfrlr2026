@@ -1,4 +1,4 @@
-// Migra consultas, cierra las rutinas terminadas y libera los horarios fijos que correspondan.
+// Lo que corre una vez al día: chat viejo, cierre de rutina y soltado de horarios.
 const base = require('../config/base');
 const { diaCalendarioHoy, diaDeHoy, minutosHora } = require('../comun/fechas');
 const { parUsuarios } = require('../comun/parUsuarios');

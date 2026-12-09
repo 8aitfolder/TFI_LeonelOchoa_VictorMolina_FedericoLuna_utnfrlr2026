@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de clases.
+// Presentes de hoy y lista de quien recuperó hora.
 const { texto } = require('../comun/html');
 
 // Quién está en esa hora hoy: el horario fijo, menos quien lo cambió, más quien lo recupera.

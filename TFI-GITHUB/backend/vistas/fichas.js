@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de fichas.
+// Estado de practicantes y agenda de un entrenador, del lado administrador.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');
@@ -58,7 +58,7 @@ function calendarioFichasEntrenador(turnos, diaElegido, idEntrenador) {
     '<div class="agenda-acciones"><button type="submit">Quitar</button></div></form>';
 }
 
-// Arma las fichas: practicantes o agenda de un entrenador, al estilo del resto.
+// Lista practicantes o la agenda de un entrenador, según lo que pidió la pantalla.
 async function paginaFichas(req, res, aviso) {
   let pagina = fs.readFileSync(path.join(paginas, 'administrador', 'fichas.html'), 'utf8');
   const ver = String(req.query.ver || 'practicantes') === 'entrenadores' ? 'entrenadores' : 'practicantes';

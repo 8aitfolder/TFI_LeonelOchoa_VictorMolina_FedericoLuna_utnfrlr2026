@@ -1,4 +1,4 @@
-// Búsqueda, conversación y direcciones anteriores de consulta.
+// Chat: buscar persona, mandar o borrar mensaje, y las URLs viejas de consulta.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { parUsuarios } = require('../comun/parUsuarios');
@@ -146,8 +146,7 @@ rutas.post('/entrenador/consultas', async (req, res) => {
   }
 });
 
-// Guarda un mensaje del administrador. No toca la consulta del practicante.
-// Devuelve nombres que coinciden con lo escrito para iniciar un chat.
+// Busca personas por nombre para abrir un chat.
 rutas.get('/conversacion/buscar', async (req, res) => {
   if (!req.session || !req.session.id_usuario) {
     res.status(401).json({ personas: [] });
@@ -170,6 +169,7 @@ rutas.get('/conversacion/buscar', async (req, res) => {
   }
 });
 
+// Guarda un mensaje del administrador. No toca la consulta del practicante.
 rutas.post('/administrador/mensaje', async (req, res) => {
   await guardarMensaje(
     req,
@@ -238,12 +238,12 @@ rutas.post('/practicante/mensaje/borrar', async (req, res) => {
   );
 });
 
-// La baja de consulta vieja vuelve al chat unificado.
+// URL vieja: ya no borra filas; solo vuelve al chat del inicio.
 rutas.post('/entrenador/consultas/borrar', async (req, res) => {
   res.redirect(303, menuEntrenador('quitado', Number(req.body.id_usuario) || 0));
 });
 
-// La baja de consulta vieja vuelve al chat unificado.
+// URL vieja: ya no borra filas; solo vuelve al chat del inicio.
 rutas.post('/practicante/consulta/borrar', async (req, res) => {
   res.redirect(303, menuPracticante('borrada', 0));
 });

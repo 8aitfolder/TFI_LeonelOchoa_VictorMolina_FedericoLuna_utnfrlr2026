@@ -1,4 +1,4 @@
-// Pedidos, bajas y recuperaciones del practicante.
+// Pedir turno, pedir baja y anotar la recuperación del día.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { diaDeHoy } = require('../comun/fechas');

@@ -1,4 +1,4 @@
-// Edición de horas del entrenador.
+// Guardar o sacar horas de la agenda del entrenador.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');

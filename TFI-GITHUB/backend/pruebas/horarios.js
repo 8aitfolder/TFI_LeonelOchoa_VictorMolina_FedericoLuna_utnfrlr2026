@@ -1,4 +1,4 @@
-// Recorre los estados del turno fijo y distingue la recuperación de hoy del horario semanal.
+// Agenda, pedido, cupo, baja, recuperación y soltado por ficha.
 const assert = require('node:assert/strict');
 const { persona, unica, conCuota, administrador } = require('./datos');
 const dias = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
@@ -83,8 +83,8 @@ async function agenda(ctx) {
   assert.deepEqual(await sql('SELECT id_recuperacion FROM RECUPERACION WHERE id_turno=?', [fijo]), []);
 }
 
-// Construye una clase ya asignada y mueve sólo el reloj de Node. MySQL conserva su día real.
-// Guardar el estado de la ficha ejecuta la misma regla de cierre sin esperar al próximo día.
+// Arma clase y asignación, y mueve solo el reloj de Node (MySQL sigue con su día).
+// Al guardar el estado de la ficha corre el cierre, sin esperar al otro día.
 async function cierre(ctx, t) {
   const { sql } = ctx;
   const admin = await administrador(ctx);

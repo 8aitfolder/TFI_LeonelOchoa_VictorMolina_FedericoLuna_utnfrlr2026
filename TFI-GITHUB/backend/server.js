@@ -1,4 +1,4 @@
-// Publica Atlas; las pruebas pueden cargar la misma aplicación sin ocupar el puerto del gimnasio.
+// Levanta el puerto 3000. Las pruebas usan app.js y no pasan por acá.
 const app = require('./app');
 const puerto = 3000;
 

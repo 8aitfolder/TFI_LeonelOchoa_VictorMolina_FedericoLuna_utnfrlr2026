@@ -1,4 +1,4 @@
-// Interpreta las horas, días y rangos utilizados en fichas, agenda y pedidos.
+// Horas, días y rangos que comparten agenda, fichas y pedidos.
 const { diaDeHoy, minutosHora } = require('./fechas');
 const { texto } = require('./html');
 

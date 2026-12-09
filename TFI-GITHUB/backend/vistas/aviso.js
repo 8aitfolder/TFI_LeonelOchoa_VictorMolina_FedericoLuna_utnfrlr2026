@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de aviso.
+// Relee una plantilla HTML y deja el aviso en el párrafo de arriba.
 const fs = require('fs');
 const { texto } = require('../comun/html');
 

@@ -1,4 +1,4 @@
-// Armado de rutinas y orden de sus ejercicios.
+// Crear rutina, meter ejercicios, subirlos, bajarlos o sacarlos.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');

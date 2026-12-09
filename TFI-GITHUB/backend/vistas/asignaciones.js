@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de asignaciones.
+// Pantalla para poner una rutina a uno o más practicantes a cargo.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

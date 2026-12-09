@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de registro.
+// Lo anotado en REGISTRO esta semana (inicio y rutina del practicante).
 const base = require('../config/base');
 const { lunesDeEstaSemana } = require('../comun/fechas');
 const { texto } = require('../comun/html');

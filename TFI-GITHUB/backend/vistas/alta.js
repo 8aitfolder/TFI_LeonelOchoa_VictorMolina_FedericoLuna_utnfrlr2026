@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de alta.
+// Formulario de alta y lista de entrenadores para el practicante.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

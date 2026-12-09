@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de inicioPracticante.
+// Tablero del practicante: cuota, horas, rutina, semana anotada y chat.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

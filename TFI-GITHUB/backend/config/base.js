@@ -1,4 +1,4 @@
-// Comparte el pool de MySQL; host, usuario, clave y base salen del entorno.
+// Una sola conexión a MySQL para todo el programa. Host, usuario, clave y base vienen del entorno.
 const mysql = require('mysql2/promise');
 
 module.exports = mysql.createPool({

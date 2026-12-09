@@ -1,4 +1,4 @@
-// Estado de los practicantes y agenda administrada.
+// Fichas: activar o dar de baja, y sacar horas de un entrenador.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { diaPedido, horasPedidas } = require('../comun/horarios');

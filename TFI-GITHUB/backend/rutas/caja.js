@@ -1,4 +1,4 @@
-// Registro de cobros y pagos y consulta del mes.
+// Cobros, pagos y consulta del mes.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { fechaValida, montoValido } = require('../servicios/caja');

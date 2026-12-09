@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de agenda.
+// Grilla del día: marcar horas para guardar o sacar.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

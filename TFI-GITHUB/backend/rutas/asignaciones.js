@@ -1,4 +1,4 @@
-// Asignación de rutinas a practicantes a cargo.
+// Unir o sacar una rutina de un practicante a cargo.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');

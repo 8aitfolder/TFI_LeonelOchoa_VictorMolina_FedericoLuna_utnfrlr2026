@@ -2,15 +2,15 @@ const { ejerciciosDelUsuario, prepararAlta } = require('./servicio');
 const { insertarEjercicio } = require('./consultas');
 const { renderizarEjercicios } = require('./vista');
 
-// Responde con la lista actual y el aviso correspondiente, sin redirigir.
+// Muestra de nuevo la página de ejercicios con el aviso (no redirige).
 async function mostrarEjercicios(req, res, aviso) {
   const ejercicios = await ejerciciosDelUsuario(req.session.id_usuario);
   res.send(renderizarEjercicios(ejercicios, aviso));
 }
 
-// Registra la consulta y el alta de ejercicios en la aplicación del gimnasio.
+// Rutas GET/POST de ejercicios del entrenador.
 function registrarEjercicios(app) {
-  // Abre el formulario con la lista de ejercicios del entrenador de la sesión.
+  // Lista solo los ejercicios de este entrenador.
   app.get('/entrenador/ejercicios.html', async (req, res) => {
     try {
       await mostrarEjercicios(req, res, '');
@@ -20,7 +20,7 @@ function registrarEjercicios(app) {
     }
   });
 
-  // Devuelve el formulario con el motivo del rechazo o con el alta ya visible.
+  // Si faltan datos, deja el aviso; si guardó, muestra el ejercicio nuevo.
   app.post('/entrenador/ejercicios', async (req, res) => {
     const { ejercicio, aviso } = await prepararAlta(req.session.id_usuario, req.body);
     if (aviso) {

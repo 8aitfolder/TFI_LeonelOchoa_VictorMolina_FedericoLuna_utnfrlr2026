@@ -1,4 +1,4 @@
-// Monta la sesión y las rutas de Atlas antes de servir los archivos del frontend.
+// Acá se arma la app: sesión, quién puede entrar, cada módulo y después el frontend.
 const express = require('express');
 const session = require('express-session');
 const registrarEjercicios = require('./ejercicios/rutas');

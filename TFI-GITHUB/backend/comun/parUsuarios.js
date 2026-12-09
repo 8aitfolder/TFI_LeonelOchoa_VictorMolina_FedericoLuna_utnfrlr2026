@@ -1,7 +1,7 @@
-// Normaliza el par de participantes que identifica una conversación.
+// Los dos ids del chat siempre en el mismo orden, para no duplicar conversaciones.
 
 
-// Ordena el par de usuarios para guardar el mensaje.
+// El menor id va primero; así la fila de MENSAJE queda igual aunque cambie quién escribe.
 function parUsuarios(idUno, idDos) {
   const a = Number(idUno);
   const b = Number(idDos);

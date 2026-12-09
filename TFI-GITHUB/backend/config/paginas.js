@@ -1,3 +1,3 @@
-// Ubica el frontend desde cualquier módulo, independientemente de dónde se ejecute npm start.
+// Apunta a la carpeta frontend, esté donde esté el archivo que la pide.
 const path = require('path');
 module.exports = path.join(__dirname, '..', '..', 'frontend');

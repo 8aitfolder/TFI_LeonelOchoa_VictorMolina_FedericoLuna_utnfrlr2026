@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de rutinas.
+// HTML de la rutina del entrenador y de la que ve el practicante.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

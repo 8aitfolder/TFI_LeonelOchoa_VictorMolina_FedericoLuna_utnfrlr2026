@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de horarios.
+// Grilla de turnos del practicante: pedir, baja y recuperación.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

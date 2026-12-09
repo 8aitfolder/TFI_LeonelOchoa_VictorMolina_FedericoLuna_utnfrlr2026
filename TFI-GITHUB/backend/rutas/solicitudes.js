@@ -1,4 +1,4 @@
-// Decisiones del entrenador sobre sus clases.
+// Aceptar o rechazar pedidos y bajas de la clase.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');

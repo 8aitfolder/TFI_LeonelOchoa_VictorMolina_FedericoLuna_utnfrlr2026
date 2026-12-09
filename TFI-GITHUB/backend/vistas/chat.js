@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de chat.
+// Conversación del inicio y pantallas viejas de consulta.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de inicioAdministrador.
+// Tablero del administrador: quién debe, caja del mes, clases de hoy y chat.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

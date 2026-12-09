@@ -1,4 +1,4 @@
-// Ingreso y salida de la sesión.
+// Entrar con usuario/contraseña y salir cerrando la sesión.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const fs = require('fs');

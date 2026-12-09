@@ -1,9 +1,9 @@
-// Caracteriza las reglas diarias sin iniciar HTTP, crear un esquema ni conectar a MySQL.
+// Prueba las reglas del día con dobles: sin HTTP y sin tocar MySQL de verdad.
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const mysql = require('mysql2/promise');
 
-// La configuración recibe solo este pool: ni siquiera un fallo del doble puede abrir la base atlas.
+// Este pool falso es el único que puede usar mantenimiento; así no se abre atlas.
 const pool = {
   query() { assert.fail('Consulta de pool no prevista'); },
   getConnection() { assert.fail('Conexión no prevista'); }
@@ -31,7 +31,7 @@ test('el primer acceso temprano deja sin cerrar la rutina aunque se vuelva despu
   const persona = 7;
   const detalle = { rutina: 'Fuerza', ejercicio: 'Sentadilla', orden: 1, series: 3, repeticiones: 8 };
 
-  // Devuelve una asignación con dos horarios efectivos del mismo día.
+  // Finge una persona con dos turnos el mismo día.
   t.mock.method(pool, 'query', async (sql, valores) => {
     if (/SELECT DISTINCT id_practicante FROM ASIGNACION/i.test(sql)) {
       return [asignada ? [{ id_practicante: persona }] : []];
@@ -48,7 +48,7 @@ test('el primer acceso temprano deja sin cerrar la rutina aunque se vuelva despu
     assert.fail(sql);
   });
 
-  // La consulta histórica está vacía; un cierre efectivo copiaría el ejercicio y quitaría la asignación.
+  // Sin consultas viejas. Si cerrara la rutina, copiaría el ejercicio y sacaría la asignación.
   t.mock.method(pool, 'getConnection', async () => ({
     async beginTransaction() {}, async commit() {}, release() {},
     async rollback() { assert.fail('No se esperaba revertir el cierre'); },
@@ -83,7 +83,7 @@ test('el primer acceso temprano deja sin cerrar la rutina aunque se vuelva despu
   assert.equal(asignada, true);
   assert.deepEqual(registro, []);
 
-  // Control: con la misma hora y los mismos datos, el cierre directo sí anota la rutina.
+  // A mano: cerrarRutinasDelDia con la hora ya pasada sí tiene que anotar.
   await cerrarRutinasDelDia();
   assert.equal(asignada, false);
   assert.deepEqual(registro, [[persona, 'Fuerza', 'Sentadilla', 1, 3, 8]]);
@@ -98,7 +98,7 @@ test('si falla el borrado de la consulta se revierte el chat y el mismo día se 
   const transacciones = [];
   let fallar = true;
 
-  // Cada conexión trabaja con una copia: solo commit la hace visible para el reintento.
+  // Hasta el commit los cambios son de esa conexión; si hace rollback, el reintento parte de cero.
   t.mock.method(pool, 'getConnection', async () => {
     let cambios;
     return {

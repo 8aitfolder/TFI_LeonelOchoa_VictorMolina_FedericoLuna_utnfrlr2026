@@ -1,5 +1,5 @@
-// Desde backend: npm test. ATLAS_QA_ORIGINAL opcional apunta al server.js sin refactorizar.
-// Cada subprueba ejerce el contrato público por HTTP y contrasta sus efectos en MySQL.
+// Correr desde backend: npm test.
+// Cada caso pega por HTTP y mira qué quedó en MySQL. ATLAS_QA_ORIGINAL sirve para comparar con el server viejo.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { conEntorno } = require('./entorno');
@@ -128,7 +128,7 @@ async function caja(ctx) {
 
 test('Atlas: contratos HTTP y persistencia MySQL', async t => {
   await conEntorno(async ctx => {
-    // La migración diaria se comprueba antes del primer acceso autenticado del resto de casos.
+    // Primero el pase de consultas; después el resto, cuando ya hay sesión.
     await t.test('consulta previa, caducidad y migración sin duplicar', () => consultasAnteriores(ctx));
     await t.test('ingreso por nombre y correo, tres roles, permisos y salida', () => sesiones(ctx));
     await t.test('altas de tres roles, duplicado, entrenador y estado de ficha', () => altas(ctx));

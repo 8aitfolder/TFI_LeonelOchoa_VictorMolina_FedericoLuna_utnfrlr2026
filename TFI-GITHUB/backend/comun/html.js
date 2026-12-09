@@ -1,7 +1,7 @@
-// Escapa el contenido de texto que se inserta en las páginas.
+// Texto que va a la página: se escapa para que no se lea como HTML.
 
 
-// Deja el texto del formulario como texto, para que no se interprete como HTML.
+// Cambia <, >, & y comillas para mostrar el texto tal cual lo escribió la persona.
 function texto(valor) {
   return String(valor)
     .replace(/&/g, '&amp;')

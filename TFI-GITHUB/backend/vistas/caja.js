@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de caja.
+// Cobro, pago y totales del mes en la misma pantalla.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

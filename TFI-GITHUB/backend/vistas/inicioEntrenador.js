@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de inicioEntrenador.
+// Tablero del entrenador: clases de hoy, pedidos pendientes y chat.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

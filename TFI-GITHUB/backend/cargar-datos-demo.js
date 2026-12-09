@@ -1,6 +1,6 @@
-// Carga de prueba: 12 entrenadores y 300 practicantes, con turnos y cobros del mes.
-// No toca admin@atlas.local ni las cuentas leonel_*. Correo: carga...@atlas.local.
-// La clave de estas cuentas es ATLAS_DEMO_PASSWORD o, si no está, la misma del administrador inicial en sql/crear_tablas.sql.
+// Datos de demo: 12 entrenadores y 300 practicantes, con turnos y cobros del mes.
+// No toca admin@atlas.local ni leonel_*. Correos carga...@atlas.local.
+// Clave: ATLAS_DEMO_PASSWORD, o la misma del admin inicial de crear_tablas.sql.
 const mysql = require('mysql2/promise');
 
 const PASS = process.env.ATLAS_DEMO_PASSWORD || 'atlas2026';

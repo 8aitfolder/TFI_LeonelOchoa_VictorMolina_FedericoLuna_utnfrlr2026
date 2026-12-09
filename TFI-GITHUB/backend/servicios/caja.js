@@ -1,12 +1,12 @@
-// Valida los importes y calcula el valor esperado de las cuotas.
+// Chequeo de monto y fecha, y suma de lo esperado del mes.
 const base = require('../config/base');
 
-// Dice si el monto es un número finito, mayor que 0 y dentro del tope de la columna.
+// Monto válido: número, mayor que 0 y que entre en la columna.
 function montoValido(valor) {
   return Number.isFinite(valor) && valor > 0 && valor <= 99999999.99;
 }
 
-// Dice si la fecha del formulario es un día real, con año, mes y día.
+// Fecha del formulario: tiene que ser un día que exista.
 function fechaValida(valor) {
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
   if (!partes) return false;
@@ -28,7 +28,7 @@ async function montoEsperadoActivos() {
   return Number(filas[0].esperado);
 }
 
-// Deja un monto con dos decimales.
+// Muestra el monto con dos decimales.
 function pesos(valor) {
   return (Math.round(Number(valor) * 100) / 100).toFixed(2);
 }

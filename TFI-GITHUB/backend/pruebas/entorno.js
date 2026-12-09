@@ -1,4 +1,4 @@
-// Prepara un MySQL nuevo para cada corrida y publica una sola app en la interfaz local.
+// Cada prueba: base MySQL nueva, app en un puerto libre, y al final se borra todo.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
@@ -8,8 +8,8 @@ const { once } = require('node:events');
 const mysql = require('mysql2/promise');
 const raiz = path.resolve(__dirname, '..');
 
-// Separa el CREATE para conocer la propiedad del esquema incluso si luego falla una tabla.
-// Quitar IF NOT EXISTS evita que una colisión habilite el borrado de una base preexistente.
+// Primero el CREATE DATABASE; después las tablas. Así sabemos de quién es el esquema.
+// Sin IF NOT EXISTS: si el nombre ya existía, no seguimos ni la borramos.
 function prepararScript(nombre) {
   const sql = fs.readFileSync(path.join(raiz, 'sql', 'crear_tablas.sql'), 'utf8');
   const crear = /^CREATE DATABASE IF NOT EXISTS atlas\b[^;]*;/gmi;
@@ -25,7 +25,7 @@ function prepararScript(nombre) {
   return { crear: inicio[0].replace(/IF NOT EXISTS atlas/i, '`' + nombre + '`'), tablas };
 }
 
-// Conserva las rutas de archivos, require y __dirname del original sin ejecutarlo en el puerto fijo.
+// Carga el server.js viejo como módulo, sin escuchar el puerto 3000.
 function cargarOriginal(ruta, nombre) {
   const archivo = path.join(raiz, 'server.js');
   const original = fs.readFileSync(ruta, 'utf8');
@@ -40,7 +40,7 @@ function cargarOriginal(ruta, nombre) {
   return modulo.exports;
 }
 
-// Un cliente conserva su propia cookie y nunca sigue automáticamente una redirección.
+// Cliente HTTP con su cookie; las redirecciones se miran a mano.
 function cliente(origen) {
   let cookie = '';
   async function pedir(ruta, datos) {
@@ -78,8 +78,7 @@ function cliente(origen) {
   };
 }
 
-// La conexión de control arranca SIN esquema. El pool real de la app ni siquiera puede
-// construirse con otro nombre, aunque el código bajo prueba ignore ATLAS_DB_NAME.
+// Control sin base elegida. El pool de la app tiene que abrir exactamente el esquema de la prueba.
 async function conEntorno(probar) {
   const nombre = 'atlas_qa_' + randomUUID().replace(/-/g, '');
   const script = prepararScript(nombre);
@@ -124,7 +123,7 @@ async function conEntorno(probar) {
       if (baseAnterior === undefined) delete process.env.ATLAS_DB_NAME;
       else process.env.ATLAS_DB_NAME = baseAnterior;
       try {
-        // En la app refactorizada éste es exactamente el pool de require('../config/base').
+        // Es el mismo pool que usa config/base.js.
         await Promise.all(pools.map(pool => pool.end()));
       } finally {
         try {

@@ -1,4 +1,4 @@
-// Quita los turnos y sus referencias en una sola transacción.
+// Borrado de horas del entrenador, con pedidos y recuperaciones juntos.
 const base = require('../config/base');
 
 // Saca esas horas del entrenador. Los pedidos y las recuperaciones de esas horas salen con ellas.

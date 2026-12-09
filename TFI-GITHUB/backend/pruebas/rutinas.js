@@ -1,4 +1,4 @@
-// Contrasta el catálogo del entrenador, los ejercicios de la rutina y el retiro de asignaciones.
+// Ejercicios propios vs comunes, orden en la rutina y sacar una asignación.
 const assert = require('node:assert/strict');
 const { persona, unica } = require('./datos');
 

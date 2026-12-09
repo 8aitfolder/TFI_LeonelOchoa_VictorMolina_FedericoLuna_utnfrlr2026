@@ -3,7 +3,7 @@ const path = require('path');
 const paginas = require('../config/paginas');
 const { texto } = require('../comun/html');
 
-// Completa la tabla y el aviso de la plantilla sin interpretar los campos como HTML.
+// Llena la tabla y el aviso de ejercicios.html con el texto ya escapado.
 function renderizarEjercicios(ejercicios, aviso) {
   let filas = '';
   for (const fila of ejercicios) {

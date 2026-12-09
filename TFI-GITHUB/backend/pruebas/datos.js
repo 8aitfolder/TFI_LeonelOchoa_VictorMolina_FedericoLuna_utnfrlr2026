@@ -1,4 +1,4 @@
-// Carga personas ficticias en la conexión temporal. Cada recorrido crea las suyas.
+// Personas de prueba en la base temporal. Cada recorrido crea las suyas.
 const assert = require('node:assert/strict');
 const clave = 'clave-de-prueba';
 
@@ -8,7 +8,7 @@ async function unica(sql, consulta, parametros = []) {
   return filas[0];
 }
 
-// Abre una sesión HTTP independiente; usar correo evita confundir nombres repetidos.
+// Login por correo (así no se confunden nombres iguales) y cookie propia.
 async function ingresar(ctx, persona) {
   const sesion = ctx.cliente();
   await sesion.redirige('/ingreso', { usuario: persona.correo, contrasena: persona.clave },
@@ -34,7 +34,7 @@ async function persona(ctx, nombre, entrenador) {
   return { ...datos, sesion: await ingresar(ctx, datos) };
 }
 
-// En los recorridos que no prueban caja, prepara una cuota del mes directamente en MySQL.
+// Pone un cobro del mes a mano cuando la prueba no pasa por la caja.
 async function conCuota(ctx, practicante) {
   await ctx.sql(`INSERT INTO MOVIMIENTO (id_usuario, id_practicante, fecha, concepto, monto, metodo_pago, tipo)
     SELECT id_usuario, ?, CURDATE(), 'Cuota de prueba', 1, 'efectivo', 'cobro' FROM USUARIO WHERE correo='admin@atlas.local'`,

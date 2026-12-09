@@ -1,4 +1,4 @@
-// Prepara los datos y el HTML de solicitudes.
+// Listas y botones de confirmación de pedidos del entrenador.
 const base = require('../config/base');
 const fs = require('fs');
 const paginas = require('../config/paginas');

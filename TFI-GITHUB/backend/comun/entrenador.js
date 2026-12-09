@@ -1,7 +1,7 @@
-// Resuelve el entrenador que corresponde al usuario de la sesión.
+// Saca el id_entrenador del usuario que está logueado.
 const base = require('../config/base');
 
-// Devuelve el entrenador de la sesión. Si no hay fila, devuelve null.
+// Si ese usuario no tiene ficha de entrenador, vuelve null.
 async function entrenadorDeSesion(idUsuario) {
   const [filas] = await base.query(
     'SELECT id_entrenador FROM ENTRENADOR WHERE id_usuario = ?',

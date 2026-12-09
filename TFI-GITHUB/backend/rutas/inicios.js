@@ -1,4 +1,4 @@
-// Inicio de sesión de cada rol y sus cifras.
+// Menú de cada rol: abre el tablero con los datos de ese usuario.
 const rutas = require('express').Router();
 const { paginaMenuAdministrador } = require('../vistas/inicioAdministrador');
 const { paginaMenuEntrenador } = require('../vistas/inicioEntrenador');

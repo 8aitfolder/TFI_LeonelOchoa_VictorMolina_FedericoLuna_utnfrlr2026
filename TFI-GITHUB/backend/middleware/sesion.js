@@ -1,4 +1,4 @@
-// Controla el acceso por rol, aplica las reglas con sesión y completa el encabezado.
+// Tres cosas de todas las pantallas de rol: permiso, reglas del día y nombre arriba.
 const fs = require('fs');
 const { texto } = require('../comun/html');
 const { aplicarReglasDelDia } = require('../servicios/mantenimiento');

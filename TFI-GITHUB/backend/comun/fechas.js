@@ -1,13 +1,12 @@
-// Calcula períodos y fechas locales con las mismas convenciones que MySQL.
+// Mes, día y lunes como los usa el resto del programa y las consultas.
 
-
-// Devuelve el mes actual en formato año-mes.
+// Mes de hoy: AAAA-MM, para el filtro de la caja.
 function mesDeHoy() {
   const hoy = new Date();
   return hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0');
 }
 
-// Devuelve el primer día del mes y el primero del mes siguiente.
+// Del AAAA-MM saca el primer día inclusive y el del mes siguiente (tope exclusivo).
 function periodoMes(valor) {
   const partes = /^(\d{4})-(\d{2})$/.exec(valor);
   if (!partes) return null;
@@ -23,19 +22,19 @@ function periodoMes(valor) {
   };
 }
 
-// Pasa una hora HH:MM a minutos. Si no tiene esa forma, devuelve null.
+// HH:MM a minutos desde medianoche. Si viene mal escrita, null.
 function minutosHora(hora) {
   const partes = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hora);
   if (!partes) return null;
   return Number(partes[1]) * 60 + Number(partes[2]);
 }
 
-// Día de hoy, con el mismo nombre que guarda TURNO.dia.
+// Nombre del día de hoy, igual que en TURNO.dia (lunes, martes, ...).
 function diaDeHoy() {
   return ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][new Date().getDay()];
 }
 
-// Fecha de hoy como año-mes-día, para correr las reglas una sola vez por día.
+// Fecha de hoy AAAA-MM-DD: marca si las reglas del día ya corrieron.
 function diaCalendarioHoy() {
   const hoy = new Date();
   const mes = String(hoy.getMonth() + 1).padStart(2, '0');
@@ -43,7 +42,7 @@ function diaCalendarioHoy() {
   return hoy.getFullYear() + '-' + mes + '-' + dia;
 }
 
-// Lunes de esta semana, como fecha de MySQL.
+// Lunes de esta semana en AAAA-MM-DD, para el registro semanal.
 function lunesDeEstaSemana() {
   const hoy = new Date();
   const resta = hoy.getDay() === 0 ? 6 : hoy.getDay() - 1;

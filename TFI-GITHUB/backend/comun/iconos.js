@@ -1,6 +1,6 @@
-// Dibujo de los ejercicios comunes que se muestran en rutina e inicio.
+// Imágenes de la lista común: van junto al nombre en rutina e inicio.
 
-// Dibujo de cada ejercicio común. El que carga un entrenador no tiene imagen.
+// Nombre del ejercicio → archivo en /img/ejercicios. Los del entrenador no tienen dibujo.
 const iconosEjercicio = {
   'Sentadilla trasera': 'sentadilla-trasera.png',
   'Sentadilla frontal': 'sentadilla-frontal.png',
@@ -66,7 +66,7 @@ const iconosEjercicio = {
   'Acarreo de valija': 'acarreo-de-valija.png'
 };
 
-// Devuelve el dibujo del ejercicio común. Si el nombre no está en la lista, no agrega imagen.
+// Arma el <img> si el nombre está en la lista común; si no, no pone nada.
 function iconoEjercicio(nombre) {
   const archivo = iconosEjercicio[nombre];
   if (!archivo) return '';

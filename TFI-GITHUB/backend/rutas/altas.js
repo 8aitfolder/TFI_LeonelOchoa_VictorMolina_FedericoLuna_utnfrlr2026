@@ -1,4 +1,4 @@
-// Alta de usuarios por rol y compatibilidad con los formularios anteriores.
+// Altas de administrador, entrenador y practicante. Las URLs viejas también caen acá.
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { paginaAlta } = require('../vistas/alta');
