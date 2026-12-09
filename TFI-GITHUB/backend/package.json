@@ -3,7 +3,8 @@
   "private": true,
   "description": "Publica las páginas del gimnasio de levantamiento libre.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test pruebas/mantenimiento.test.js && node --test pruebas/atlas.test.js"
   },
   "dependencies": {
     "express": "^5.3.0",

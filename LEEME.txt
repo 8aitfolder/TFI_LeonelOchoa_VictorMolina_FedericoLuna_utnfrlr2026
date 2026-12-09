@@ -1,14 +1,47 @@
 Atlas
 
-Acá va el código de la aplicación web del gimnasio de levantamiento libre.
-El informe y los diagramas no se suben a este repositorio.
+Aplicación web del gimnasio de levantamiento libre.
+El informe, la bitácora y los diagramas no se suben a este repositorio.
 
-El código está en la carpeta TFI-GITHUB.
+El código está en TFI-GITHUB.
 
 TFI-GITHUB/frontend
-    Lo que abre el navegador: páginas HTML, presentación y scripts de la página.
+    Páginas HTML, estilos, tipografías, imágenes y scripts del navegador.
 
 TFI-GITHUB/backend
-    Lo que corre en la computadora: publica las páginas, recibe los formularios y habla con MySQL.
-    Los scripts de la base también van ahí.
-    Se arranca desde esa carpeta con npm start.
+    Programa Node.js, rutas, consultas a MySQL y scripts SQL.
+
+Cómo dejarlo funcionando
+-----------------------
+1. Instalar Node.js y MySQL.
+2. Crear la base una sola vez, desde un cliente MySQL, con el script
+   TFI-GITHUB/backend/sql/crear_tablas.sql
+   (en una base ya cargada no se vuelve a correr).
+3. En TFI-GITHUB/backend:
+   npm install
+   npm start
+4. Abrir http://localhost:3000
+
+Conexión a MySQL
+----------------
+Se configura con variables de entorno (no hace falta editar el código):
+
+    MYSQL_HOST          equipo de MySQL (si no se define: localhost)
+    MYSQL_USER          usuario de MySQL (si no se define: root)
+    MYSQL_PASSWORD      contraseña de ese usuario (si no se define: vacía)
+    ATLAS_DB_NAME       nombre de la base (si no se define: atlas)
+    ATLAS_SESSION_SECRET  secreto de la sesión web (si no se define: valor local de desarrollo)
+
+En Windows (PowerShell), ejemplo:
+
+    $env:MYSQL_PASSWORD = "tu_contraseña"
+    npm start
+
+El primer administrador lo crea crear_tablas.sql. El correo y la contraseña
+iniciales están en ese script; no se repiten acá.
+
+Más detalle: TFI-GITHUB/LEEME.txt, TFI-GITHUB/backend/LEEME.txt y
+TFI-GITHUB/backend/sql/LEEME.txt.
+
+Pruebas (opcional): desde TFI-GITHUB/backend, npm test.
+Usan una base temporal y no tocan la base de trabajo.

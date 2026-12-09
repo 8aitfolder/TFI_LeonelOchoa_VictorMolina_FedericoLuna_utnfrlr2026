@@ -1,6 +1,7 @@
 node_modules/
 DESARROLLO/
 .cursor/
+.env
 *.pdf
 *.docx
 *.xlsx

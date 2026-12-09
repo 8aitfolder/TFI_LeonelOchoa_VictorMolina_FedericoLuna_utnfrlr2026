@@ -1,0 +1,49 @@
+Atlas — código de la aplicación
+
+frontend
+    Lo que abre el navegador: ingreso, menús por rol, formularios, css, tipografías e imágenes.
+
+backend
+    Lo que corre en la computadora: publica las páginas, recibe los formularios y consulta MySQL.
+
+Arranque rápido
+---------------
+Requisitos: Node.js y MySQL.
+
+1. Base nueva (una sola vez):
+   Ejecutar backend/sql/crear_tablas.sql en MySQL.
+   En una base ya cargada no se vuelve a correr ese script.
+
+2. Dependencias y servidor, desde backend/:
+   npm install
+   npm start
+
+3. Abrir http://localhost:3000
+
+Variables de entorno (MySQL y sesión)
+-------------------------------------
+    MYSQL_HOST
+    MYSQL_USER
+    MYSQL_PASSWORD
+    ATLAS_DB_NAME
+    ATLAS_SESSION_SECRET
+
+Si no se definen, el programa usa localhost, el usuario root, contraseña vacía,
+la base atlas y un secreto local de desarrollo. En otra máquina, definir al menos
+MYSQL_USER y MYSQL_PASSWORD según esa instalación.
+
+El primer administrador lo inserta crear_tablas.sql. Correo y contraseña iniciales:
+ver ese archivo.
+
+Datos de demostración (opcional): desde backend/, node cargar-datos-demo.js.
+No reemplaza al administrador inicial. La clave de esas cuentas de prueba está
+indicada en el propio script.
+
+Pruebas: npm test (desde backend/). Crean y borran un esquema temporal.
+
+Dónde leer más
+--------------
+backend/LEEME.txt     carpetas del programa y qué hace cada una
+backend/sql/LEEME.txt scripts de instalación y de migración
+frontend/LEEME.txt    páginas del navegador
+frontend/*/LEEME.txt  detalle por rol o recurso

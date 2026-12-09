@@ -1,0 +1,271 @@
+Atlas | Inventario HTTP de referencia
+
+Este inventario describe el comportamiento del servidor anterior a la separación
+en módulos (original.js): 63 pares método/ruta explícitos, 25 GET y 38 POST.
+Sirve para comparar una respuesta, una redirección o un cambio de datos; no
+significa que cada caso se haya ejecutado. Cada sección indica quién accede y
+qué tablas intervienen. Las tablas de mantenimiento se detallan por separado.
+
+Ingreso, sesión y archivos
+--------------------------
+GET / — Sin sesión requerida; sin tablas. Entrega ingreso.html. Si falta ese
+  archivo, la referencia intenta entregar la plantilla del menú del entrenador.
+POST /ingreso — Sin sesión requerida; USUARIO. El campo usuario acepta nombre
+  o correo y debe coincidir la contraseña. Si falta un campo, no hay coincidencia
+  o hay varias, devuelve HTML 200 con aviso y conserva el usuario, no la clave.
+  Una sola fila guarda id_usuario, rol y nombre en sesión; 302 al menú de ese rol.
+GET /salir — Cualquier rol o sin sesión; sin tablas. Destruye la sesión y
+  redirige con 302 a /. Reusar la cookie no vuelve a abrir la pantalla de rol.
+
+Recursos no registrados individualmente: GET /ingreso.html y GET /<archivo>
+  sirven los archivos existentes bajo frontend, sin SQL propio (por ejemplo
+  /css/atlas.css, /js/atlas-tema.js, /js/atlas-ingreso.js, /js/atlas-tablas.js,
+  /fonts/plus-jakarta-sans.woff2 e /img/ejercicios/*.png). También se sirven los
+  .txt públicos existentes. Los GET explícitos de las pantallas de rol tienen
+  prioridad sobre su plantilla estática. Un archivo inexistente no tiene una
+  respuesta de aplicación propia (404 si ningún manejador lo atiende).
+  HEAD sigue a GET sin cuerpo; las rutas registradas admiten la negociación
+  OPTIONS de Express. No hay manejadores propios PUT, PATCH ni DELETE.
+
+Reglas comunes a todos los flujos
+--------------------------------
+En los prefijos /administrador/, /entrenador/ y /practicante/, el rol requerido
+es el del prefijo, incluso para los POST y para los enlaces antiguos. Sin sesión:
+302 a /. Con otro rol: 302 al menú de la sesión, antes de llegar al manejador.
+Para el rol correcto se ejecuta primero la regla diaria descrita al final.
+Los formularios son urlencoded. Una redirección de formulario indicada abajo
+es 303, salvo el ingreso. Un aviso en HTML no equivale a una redirección.
+En HTML dinámico el encabezado del rol lleva el nombre de la sesión escapado;
+si falta, se incorpora atlas-tablas.js antes de </body>. Un error de la regla
+diaria corta el pedido con 500 y «No se pudo leer la base.».
+
+Inicios de rol y lectura de la conversación
+------------------------------------------
+GET /administrador/menu.html — Administrador. PRACTICANTE, USUARIO, MOVIMIENTO,
+  TURNO, ENTRENADOR, SOLICITUD, RECUPERACION, MENSAJE. Muestra deudores del mes,
+  esperado, cobros, pagos, resultado, pedidos pendientes y todas las clases de
+  hoy. Para cada clase resta quienes cambian de hora y suma quienes recuperan;
+  muestra presentes, lugares (mínimo cero) y motivo del cambio.
+GET /entrenador/menu.html — Entrenador. ENTRENADOR, PRACTICANTE, USUARIO, TURNO,
+  SOLICITUD, MOVIMIENTO, RECUPERACION, MENSAJE. Solo sus clases y pedidos, sus
+  practicantes a cargo y deudores; lista de hoy ajustada por recuperaciones.
+  Sugiere chats con sus practicantes. Sin ficha de entrenador, muestra aviso.
+GET /practicante/menu.html — Practicante. PRACTICANTE, ENTRENADOR, USUARIO,
+  MOVIMIENTO, SOLICITUD, TURNO, RECUPERACION, ASIGNACION, RUTINA, RUTINA_EJERCICIO,
+  EJERCICIO, REGISTRO, MENSAJE. Muestra solo su cuota (debe cero si está al día;
+  si no, último cobro o cero), entrenador, horas de hoy con cambios, semana con
+  horarios fijos, rutinas y registro de lunes a domingo. Sugiere a su entrenador.
+  Sin ficha, muestra aviso en lugar de los datos.
+En los tres menús: buscar filtra por nombre excluyendo a la propia sesión;
+  chat abre el par con otro usuario existente; el entrenador también admite con.
+  La lista combina chats iniciados y sugeridos sin repetir, ordenada por nombre;
+  los mensajes son solo del par y van por fecha e id, con autor y texto escapado.
+
+Altas | Administrador
+---------------------
+GET /administrador/alta.html — ENTRENADOR, USUARIO. Lista entrenadores ordenados
+  por nombre; rol preselecciona uno de los tres; sin entrenadores hay aviso al
+  elegir practicante. Los tres enlaces anteriores no consultan tablas propias:
+GET /administrador/alta-administrador.html — 303 a /administrador/alta.html?rol=administrador.
+GET /administrador/alta-entrenador.html — 303 a /administrador/alta.html?rol=entrenador.
+GET /administrador/alta-practicante.html — 303 a /administrador/alta.html?rol=practicante.
+POST /administrador/alta — USUARIO y, según el rol, ENTRENADOR o PRACTICANTE.
+  Exige rol válido, nombre, correo y contraseña. Administrador: una fila de
+  USUARIO. Entrenador: usuario y ficha en una transacción. Practicante: estado
+  activo/inactivo y entrenador existente; usuario y ficha en una transacción.
+  Éxito: alta.html?aviso=guardado&rol=...; correo duplicado: aviso=correo,
+  sin ficha parcial. Un estado, entrenador o tipo inválido no crea al usuario.
+POST /administrador/alta-administrador — Misma alta; fuerza administrador (USUARIO).
+POST /administrador/alta-entrenador — Misma alta; fuerza entrenador (USUARIO, ENTRENADOR).
+POST /administrador/alta-practicante — Misma alta; fuerza practicante (USUARIO, ENTRENADOR, PRACTICANTE).
+
+Caja | Administrador
+--------------------
+GET /administrador/caja.html — PRACTICANTE, USUARIO, MOVIMIENTO. Con mes=AAAA-MM,
+  o el mes actual por defecto, computa cobros menos pagos entre el primer día
+  inclusive y el primer día siguiente exclusivo. Esperado: suma del último
+  cobro positivo de cada activo (no se limita al mes elegido). Dos decimales,
+  ceros sin movimientos; un mes inválido da aviso, no totales inventados.
+GET /administrador/cobro.html — Sin tablas propias; 303 a /administrador/caja.html#cobro.
+GET /administrador/pago.html — Sin tablas propias; 303 a /administrador/caja.html#pago.
+GET /administrador/mes.html — Sin tablas propias; 303 a caja.html, conserva mes si vino y agrega #mes.
+GET /administrador/mes — Variante sin extensión; mismo 303, parámetro y ancla.
+POST /administrador/caja — MOVIMIENTO, PRACTICANTE. Solo tipo=pago selecciona
+  pago; lo demás selecciona cobro. Exige fecha real, concepto de 1–160 y monto
+  finito mayor que cero y hasta 99999999.99. Autor: usuario de sesión. Vuelve
+  a caja.html con aviso y ancla #cobro o #pago. Diferencias por operación:
+POST /administrador/cobro — Fuerza cobro. Practicante existente y método efectivo,
+  transferencia, debito, credito o mercado pago. Inserta MOVIMIENTO y recalcula
+  PRACTICANTE.cuota_al_dia en una transacción. Solo un cobro positivo del mes
+  actual cuenta para la cuota; un cobro de otro mes no la pone al día por sí solo.
+POST /administrador/pago — Fuerza pago. Inserta MOVIMIENTO con practicante y
+  método NULL aunque se envíen; no actualiza la cuota de ningún practicante.
+
+Fichas | Administrador
+----------------------
+GET /administrador/fichas.html — PRACTICANTE, USUARIO, MOVIMIENTO, SOLICITUD,
+  TURNO, ENTRENADOR. ver=practicantes (predeterminado): estado, cuota del mes
+  y horarios aceptados o con baja pedida. ver=entrenadores: cantidad a cargo,
+  horarios y, con id_entrenador, agenda por día, cupo y selección para quitar.
+POST /administrador/fichas/estado — Actualiza PRACTICANTE por id y estado válido,
+  luego ejecuta la liberación y el cierre descritos al final. No borra la ficha;
+  activar no repone los turnos perdidos. Vuelve a fichas con aviso alta/baja;
+  sin fila o con parámetros inválidos, vuelve a practicantes sin ese aviso.
+POST /administrador/fichas/turno — ENTRENADOR, TURNO, RECUPERACION, SOLICITUD.
+  Sin confirmar=si muestra confirmación para id_entrenador, día y sacar_hora;
+  confirmado quita solo las horas elegidas del entrenador y los pedidos y
+  recuperaciones vinculados (como origen o destino), en una transacción.
+
+Ejercicios, rutinas y asignaciones | Entrenador
+----------------------------------------------
+GET /entrenador/ejercicios.html — ENTRENADOR, EJERCICIO. Solo los ejercicios propios,
+  ordenados por nombre, o «No hay ejercicios de este entrenador.».
+POST /entrenador/ejercicios — ENTRENADOR, EJERCICIO. Nombre 1–80 y detalle 1–255
+  sin espacios exteriores; crea para el entrenador de sesión. Responde la misma
+  página con «Quedó guardado.» o aviso de validación, no 303.
+GET /entrenador/rutina.html — ENTRENADOR, RUTINA, EJERCICIO, RUTINA_EJERCICIO.
+  Lista las rutinas propias y sus ejercicios en orden; el selector ofrece los
+  ejercicios propios y los comunes (id_entrenador NULL), no los de otro entrenador.
+POST /entrenador/rutina — ENTRENADOR, RUTINA. Nombre 1–80, no repetido para él;
+  crea sin practicante. Solo consejos=si guarda alimentación y descanso (ambos
+  de 1–255); si no, quedan vacíos. 303 con creada o página con el motivo del rechazo.
+POST /entrenador/rutina/ejercicio — ENTRENADOR, RUTINA, EJERCICIO, RUTINA_EJERCICIO.
+  Inserta orden, series y repeticiones enteros positivos en rutina propia con
+  ejercicio propio o común. Orden ocupado o ejercicio repetido no se agregan.
+  303 con agregado en éxito; aviso HTML al rechazar los datos.
+POST /entrenador/rutina/ejercicio/subir — ENTRENADOR, RUTINA, RUTINA_EJERCICIO.
+  Intercambia con el vecino anterior de la misma rutina en una transacción;
+  303 con movido, o primero sin modificar. Rutina ajena: no modifica.
+POST /entrenador/rutina/ejercicio/bajar — Mismas tablas; intercambia con el
+  siguiente; 303 con movido o ultimo. Los números de orden no tienen que ser contiguos.
+POST /entrenador/rutina/ejercicio/sacar — ENTRENADOR, RUTINA, RUTINA_EJERCICIO.
+  Elimina solo el vínculo de la rutina propia, no la rutina ni el ejercicio.
+  303 con eliminado; si no está, vuelve a mostrar la página con aviso.
+GET /entrenador/asignacion.html — ENTRENADOR, RUTINA, PRACTICANTE, USUARIO,
+  ASIGNACION. Ofrece sus rutinas y practicantes a cargo; lista asignaciones de
+  sus rutinas. sacar=<id> abre confirmación para esa fila.
+POST /entrenador/asignacion — ENTRENADOR, RUTINA, PRACTICANTE, ASIGNACION.
+  Vincula una rutina propia con un practicante a cargo; no la copia. La misma
+  rutina admite varias personas. Rechaza par repetido o ajeno; HTML con aviso.
+POST /entrenador/asignacion/sacar — ENTRENADOR, ASIGNACION, RUTINA. Sin confirmar
+  vuelve a la pantalla de confirmación si recibió id válido. Con confirmar=si
+  quita solo la asignación de su rutina, sin REGISTRO; 303 con sacada si existía.
+
+Agenda y decisión sobre pedidos | Entrenador
+-------------------------------------------
+GET /entrenador/agenda.html — ENTRENADOR, TURNO, SOLICITUD. Grilla propia del
+  día elegido (hoy si es inválido), de 00:00 a 23:00; cuenta aceptada y
+  baja_pedida en el cupo. sacar=1 y sacar_hora preparan la confirmación.
+POST /entrenador/agenda — ENTRENADOR, TURNO. Crea en transacción horas en punto
+  distintas, cupo entero >= 1, tipo libre o con entrenador. No reemplaza las
+  horas existentes; otro entrenador puede tener el mismo día y hora. Vuelve
+  conservando el día con guardado, parcial, duplicado, elegi o invalido.
+POST /entrenador/agenda/sacar — ENTRENADOR, TURNO, SOLICITUD, RECUPERACION. Sin
+  confirmar=si, 303 con horas y ancla #confirmar-sacar, sin quitar nada. Al
+  confirmar rige el mismo borrado transaccional que en fichas, para la agenda
+  propia. Vuelve con sacado o falta.
+GET /entrenador/solicitudes.html — ENTRENADOR, SOLICITUD, TURNO, PRACTICANTE,
+  USUARIO. Tres listas de sus turnos: pendientes, bajas pedidas y clase aceptada.
+  confirmar=<id>&accion=... elige la decisión que se confirma en pantalla.
+En los cinco POST siguientes se requiere id_solicitud válido, turno del entrenador
+  y confirmar=si. Sin confirmación se vuelve a la pregunta correspondiente;
+  no se cambia una fila ajena. Todos vuelven a solicitudes.html con 303.
+POST /entrenador/solicitudes/aceptar — ENTRENADOR, SOLICITUD, TURNO, PRACTICANTE,
+  MOVIMIENTO. Solo pendiente pasa a aceptada, en transacción, con ficha activa,
+  cuota del mes, lugar y sin otra clase aceptada/baja_pedida a la misma hora.
+  Si no procede: ajena, ya, inactivo, sin_cuota, lleno u ocupada; no cambia estado.
+POST /entrenador/solicitudes/rechazar — ENTRENADOR, SOLICITUD, TURNO. Pendiente
+  pasa a rechazada; aviso rechazada o ajena.
+POST /entrenador/solicitudes/aceptar-baja — Mismas tablas; baja_pedida pasa a
+  rechazada y libera lugar; aviso baja_ok o ajena.
+POST /entrenador/solicitudes/rechazar-baja — Mismas tablas; baja_pedida vuelve
+  a aceptada, conserva lugar; aviso baja_no o ajena.
+POST /entrenador/solicitudes/dar-baja — Mismas tablas; aceptada pasa a rechazada
+  sin pedido previo del practicante; aviso dada_baja o ajena.
+
+Horarios y rutina | Practicante
+-------------------------------
+GET /practicante/horarios.html — TURNO, ENTRENADOR, USUARIO, SOLICITUD, PRACTICANTE,
+  RECUPERACION. Grilla de todos los entrenadores por día, lugares, pedidos propios
+  y cruces de hora. Distingue pendientes, aceptadas, bajas pedidas y rechazadas.
+  confirmar_baja muestra confirmación solo para su aceptada. Hoy permite elegir
+  recuperaciones posteriores con lugar o ver el cambio ya registrado y su motivo.
+POST /practicante/horarios — PRACTICANTE, MOVIMIENTO, TURNO, SOLICITUD. Uno o
+  varios id_turno; elimina ids repetidos. Ficha activa y cobro positivo del mes.
+  Guarda pendientes en transacción: no duplica pendiente/aceptada/baja_pedida
+  ni permite dos turnos a la misma hora del mismo día. Una rechazada se puede
+  volver a pedir. El cupo se comprueba al aceptar, no al solicitar. 303 para
+  el día elegido: solicitado, pedidos, parcial o el primer motivo de rechazo.
+POST /practicante/horarios/baja — PRACTICANTE, SOLICITUD. Sin confirmar vuelve a
+  confirmar_baja. Con confirmar=si solo su aceptada pasa a baja_pedida; todavía
+  ocupa el lugar. Repetir da baja_ya; ajena/no aceptada da sin_aceptada.
+POST /practicante/recuperacion — PRACTICANTE, SOLICITUD, TURNO, RECUPERACION.
+  Solo para su fijo de hoy (aceptada/baja_pedida), una vez por turno y fecha;
+  motivo 1–255. Destino posterior del mismo entrenador y día, sin cruce con otro
+  pedido vigente y con cupo descontando salidas y sumando llegadas de hoy.
+  Éxito: 303 con recuperado, conserva el fijo. Ante ya_hoy, sin_tarde, ocupada
+  o sin_lugar, no inserta la recuperación.
+GET /practicante/rutina.html — PRACTICANTE, ASIGNACION, RUTINA, RUTINA_EJERCICIO,
+  EJERCICIO, REGISTRO. Rutinas de sesión con ejercicios, orden, series, repeticiones
+  y consejos, seguidas del registro semanal. Sin asignación, esta pantalla entrega
+  la plantilla «No hay una rutina asignada.» antes de cargar el registro; el
+  inicio del practicante sí muestra el registro aun sin asignaciones.
+
+Chat y direcciones de consulta heredadas
+---------------------------------------
+GET /conversacion/buscar — Cualquier sesión con id_usuario; USUARIO. Sin ella,
+  401 JSON {"personas":[]}, no 302. Con q vacío, 200 con lista vacía. Con texto
+  busca por coincidencia de nombre, excluye a la propia sesión y devuelve hasta
+  20 filas {id_usuario,nombre} ordenadas por nombre; error: 500 con lista vacía.
+Los envíos usan USUARIO y MENSAJE: texto recortado de 1–255, id_usuario existente
+  distinto del autor; par de usuarios ordenado y autor de sesión. Las bajas usan
+  MENSAJE: cualquiera de los dos participantes puede borrar por id_mensaje, no
+  solo el autor; id_usuario selecciona el chat al volver, no el permiso de baja.
+  Redirigen al menú del rol con aviso, chat si corresponde, y ancla #chat.
+POST /administrador/mensaje — Administrador. Enviar: enviado, vacio o ajena.
+POST /administrador/mensaje/borrar — Administrador. Borrar: borrada o ajena.
+POST /entrenador/mensaje — Entrenador. Enviar: enviado, vacio o ajeno.
+POST /entrenador/mensaje/borrar — Entrenador. Borrar: quitado o ajeno.
+POST /practicante/mensaje — Practicante. Enviar: enviado, vacio o ajena.
+POST /practicante/mensaje/borrar — Practicante. Borrar: borrada o ajena.
+GET /entrenador/consultas.html — Entrenador. Sin tablas propias: 303 al menú;
+  conserva únicamente los avisos guardada, falta o ajena.
+GET /practicante/consulta.html — Practicante. Sin tablas propias: 303 al menú;
+  conserva únicamente enviada, invalida o sin_entrenador.
+POST /entrenador/consultas — Entrenador. PRACTICANTE, USUARIO, MENSAJE. respuesta
+  va al chat con id_usuario, o resuelve id_practicante si falta un id_usuario
+  válido. No actualiza CONSULTA ni usa id_consulta. 303 con guardada, falta o ajena.
+POST /practicante/consulta — Practicante. PRACTICANTE, ENTRENADOR, USUARIO,
+  MENSAJE. pregunta va al chat con el entrenador asignado; 303 con enviada,
+  invalida o sin_entrenador según el caso. No inserta una CONSULTA.
+POST /entrenador/consultas/borrar — Entrenador. Sin tablas propias: solo 303
+  al menú con quitado, conserva chat si se envía id_usuario válido; no borra filas.
+POST /practicante/consulta/borrar — Practicante. Sin tablas propias: solo 303
+  al menú con borrada y #chat, sin chat seleccionado; no borra filas.
+
+Mantenimiento compartido | No tiene URL independiente
+----------------------------------------------------
+En el primer pedido autorizado a un prefijo de rol de cada fecha local se
+  ejecuta aplicarReglasDelDia. No lo dispara el ingreso, el CSS compartido ni
+  la búsqueda de conversación. Si no entra nadie, no corre. En el mismo
+  proceso los pedidos concurrentes esperan la operación en curso. La fecha
+  solo queda marcada tras terminar con éxito: un fallo admite reintento.
+1. Migración: CONSULTA, PRACTICANTE, ENTRENADOR, MENSAJE. Por cada consulta
+   copia la pregunta y, si existe, la respuesta al par de usuarios, conserva
+   fecha y autor de cada texto y borra la fila de origen. Borra consultas y
+   mensajes con fecha estrictamente anterior a NOW() menos siete días. Una
+   sola transacción: si falla el borrado, no persisten copias parciales.
+2. Cierre: ASIGNACION, SOLICITUD, TURNO, RECUPERACION, RUTINA, RUTINA_EJERCICIO,
+   EJERCICIO, REGISTRO. Usa el mayor horario aceptado/baja_pedida de hoy, con
+   la hora de recuperación si existe. Desde 60 minutos después de su inicio
+   copia el detalle de ejercicios y quita las asignaciones en una transacción
+   por persona. Sin turno de hoy, no cierra. Si ya hay REGISTRO para la persona
+   hoy, no vuelve a copiar ni quita sus asignaciones.
+3. Liberación: SOLICITUD, PRACTICANTE, MOVIMIENTO. Después del cierre, los fijos
+   aceptados o con baja pedida pasan a rechazada si la ficha está inactiva o
+   falta un cobro positivo del mes actual; no se borran las solicitudes.
+Limitación de la referencia: si el primer acceso de hoy es temprano, el cierre
+  salta la rutina y la ejecución igualmente marca el día. Un segundo acceso
+  ordinario tras el último turno no vuelve a cerrar: la asignación continúa y
+  no aparece en REGISTRO. El cambio explícito de estado en fichas sí llama a
+  soltarHorariosFijos fuera de esa marca; no es equivalente a abrir otra página.

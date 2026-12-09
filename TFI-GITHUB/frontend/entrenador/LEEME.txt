@@ -1,11 +1,11 @@
 Páginas del entrenador.
 
-Ejercicios, rutinas, asignación a practicantes, agenda, cupos, solicitudes y chat.
+menu.html abre el inicio con clases de hoy, pedidos y chat.
+ejercicios.html guarda nombre y detalle de ejercicios propios.
+rutina.html crea la rutina y agrega ejercicios propios o de la lista común,
+con orden, series y repeticiones.
+asignacion.html une una rutina con practicantes a cargo.
+agenda.html elige el día, marca horas, guarda cupo y tipo, o saca horas.
+solicitudes.html lista pedidos pendientes, bajas pedidas y clase aceptada.
 
-menu.html abre esas pantallas. Cada una tiene el rol arriba y un camino para salir.
-ejercicios.html guarda nombre y detalle.
-rutina.html crea la rutina y, en la misma pantalla, agrega ejercicios con orden, series y repeticiones.
-asignacion.html elige rutina y practicante.
-agenda.html elige el día, marca las horas, guarda cupo y tipo, o saca horas con confirmación.
-solicitudes.html lista los pedidos, con lugar para aceptar o rechazar.
-El chat del inicio es el único canal de mensajes con el practicante y el resto.
+El chat del inicio es el canal de mensajes con practicantes y con el administrador.

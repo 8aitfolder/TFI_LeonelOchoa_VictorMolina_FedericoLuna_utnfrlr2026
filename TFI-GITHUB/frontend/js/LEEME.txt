@@ -1,4 +1,5 @@
 Scripts que corren en el navegador.
 
-Acá van las acciones de la página que no tocan la base, por ejemplo mostrar u ocultar un bloque.
-Lo que lee o escribe MySQL no va en esta carpeta. Eso lo hace server.js, en backend.
+Acá van las acciones de la página que no tocan la base: tema de color,
+listas de a diez, tablas y detalles del ingreso.
+Lo que lee o escribe MySQL no va en esta carpeta. Eso lo hace el backend.

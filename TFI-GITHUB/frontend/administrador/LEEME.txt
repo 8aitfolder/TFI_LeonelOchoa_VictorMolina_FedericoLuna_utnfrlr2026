@@ -1,3 +1,9 @@
 Páginas del administrador.
 
-Alta de personas en una sola pantalla eligiendo el tipo. Caja registra cobros y muestra cobrado y esperado del mes. Fichas cubre practicantes y entrenadores.
+alta.html da de alta administrador, entrenador o practicante eligiendo el tipo.
+caja.html registra cobros (con método de pago) y pagos (sin practicante ni método),
+y muestra esperado, cobros, pagos y resultado del mes.
+fichas.html cubre estado de practicantes y agenda de entrenadores.
+menu.html es el inicio: cuota, caja del mes, clases de hoy y chat.
+
+Las direcciones viejas de cobro, pago y mes redirigen a caja.html.

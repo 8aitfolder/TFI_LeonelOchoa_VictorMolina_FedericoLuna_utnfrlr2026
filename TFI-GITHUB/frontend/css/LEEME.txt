@@ -1,6 +1,11 @@
 Presentación de las páginas.
 
 Un mismo criterio visual para los tres menús.
-Fondo oscuro, paneles casi negros y un acento violeta. La letra es Plus Jakarta Sans. Cada título empieza con mayúscula. La página queda en una columna, con aire entre los bloques.
-La barra de la izquierda muestra íconos. Un botón la ensancha y aparecen los nombres cortos. Por debajo de unos 700 px las fichas y las listas pasan a una sola columna.
+La letra es Plus Jakarta Sans. Cada título empieza con mayúscula.
+La página queda en una columna, con aire entre los bloques.
+La barra de la izquierda muestra íconos; un botón la ensancha y aparecen los nombres.
+Por debajo de unos 700 px las fichas y las listas pasan a una sola columna.
 Los campos y los botones ocupan el ancho de la pantalla. No hay desplazamiento horizontal.
+
+Se pueden elegir cuatro temas de color (original, claro, oscuro y alto contraste).
+La elección se guarda en el navegador y se mantiene al cambiar de pantalla.

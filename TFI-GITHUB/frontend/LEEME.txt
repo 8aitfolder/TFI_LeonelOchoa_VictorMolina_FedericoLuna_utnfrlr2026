@@ -2,5 +2,8 @@ Páginas que ve el navegador.
 
 ingreso.html va en esta carpeta. Pide el nombre o el correo, y la contraseña.
 Las páginas de cada rol van en su carpeta: administrador, entrenador y practicante.
-css guarda la presentación. fonts guarda la letra. img guarda los dibujos de los ejercicios. js guarda los scripts que corren en el navegador.
+css guarda la presentación y los temas de color. fonts guarda la letra.
+img guarda los dibujos de los ejercicios. js guarda los scripts del navegador.
+
 Nada de esta carpeta se conecta directo con MySQL. Eso lo hace el backend.
+El servidor publica estos archivos después de las rutas dinámicas.

@@ -1,8 +1,9 @@
 // Carga de prueba: 12 entrenadores y 300 practicantes, con turnos y cobros del mes.
-// No toca admin@atlas.local ni las cuentas leonel_*. Correo: carga...@atlas.local. Contraseña: atlas2026.
+// No toca admin@atlas.local ni las cuentas leonel_*. Correo: carga...@atlas.local.
+// La clave de estas cuentas es ATLAS_DEMO_PASSWORD o, si no está, la misma del administrador inicial en sql/crear_tablas.sql.
 const mysql = require('mysql2/promise');
 
-const PASS = 'atlas2026';
+const PASS = process.env.ATLAS_DEMO_PASSWORD || 'atlas2026';
 const META_ENTRENADORES = 12;
 const META_PRACTICANTES = 300;
 const CUOTA = 15000;
@@ -31,10 +32,10 @@ function correoDe(prefijo, i) {
 
 (async () => {
   const conexion = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
+    host: process.env.MYSQL_HOST || 'localhost',
+    user: process.env.MYSQL_USER || 'root',
     password: process.env.MYSQL_PASSWORD || '',
-    database: 'atlas'
+    database: process.env.ATLAS_DB_NAME || 'atlas'
   });
 
   try {

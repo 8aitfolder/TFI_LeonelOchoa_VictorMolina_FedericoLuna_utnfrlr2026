@@ -1,3 +1,8 @@
 Páginas del practicante.
 
-Rutina asignada, pedido de día y horario, y chat con el entrenador u otra persona.
+menu.html es el inicio: cuota, horas de hoy, semana, rutinas, registro y chat.
+horarios.html muestra la grilla por día, pide turnos, pide la baja de un fijo
+y, el mismo día, una recuperación más tarde.
+rutina.html muestra la rutina asignada y lo anotado en la semana.
+
+El chat del inicio es el canal con el entrenador u otra persona.

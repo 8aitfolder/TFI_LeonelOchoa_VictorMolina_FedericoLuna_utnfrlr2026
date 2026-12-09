@@ -29,7 +29,7 @@
     <h1>Caja</h1>
     <p id="aviso"></p>
 
-    <!-- Solo cobros del gimnasio. El mes muestra lo cobrado y lo esperado. -->
+    <!-- Cobro, pago y mes del gimnasio. El cobro pide practicante y método. El pago no. -->
     <section class="caja-bloque" id="cobro">
       <h2>Cobro</h2>
       <form method="post" action="/administrador/caja">
@@ -68,6 +68,26 @@
       </form>
     </section>
 
+    <section class="caja-bloque" id="pago">
+      <h2>Pago</h2>
+      <form method="post" action="/administrador/pago">
+        <input type="hidden" name="tipo" value="pago">
+        <p>
+          <label for="fecha-pago">Fecha</label>
+          <input id="fecha-pago" name="fecha" type="date" required>
+        </p>
+        <p>
+          <label for="concepto-pago">Concepto</label>
+          <input id="concepto-pago" name="concepto" type="text" maxlength="160" required>
+        </p>
+        <p>
+          <label for="monto-pago">Monto</label>
+          <input id="monto-pago" name="monto" type="number" min="0.01" max="99999999.99" step="0.01" required>
+        </p>
+        <button type="submit">Guardar</button>
+      </form>
+    </section>
+
     <section class="caja-bloque" id="mes">
       <h2>Mes</h2>
       <form method="get" action="/administrador/caja.html">
@@ -78,7 +98,9 @@
         <button type="submit">Ver</button>
       </form>
       <p>Esperado: <span id="esperado"></span></p>
-      <p>Cobrado: <span id="cobros"></span></p>
+      <p>Cobros: <span id="cobros"></span></p>
+      <p>Pagos: <span id="pagos"></span></p>
+      <p>Resultado: <span id="resultado"></span></p>
     </section>
   </main>
 <script src="/js/atlas-tema.js"></script>
