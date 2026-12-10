@@ -1,215 +1,74 @@
 # Atlas
 
-**Sistema web de gestión para un gimnasio de levantamiento libre**  
-Trabajo Final Integrador — Universidad Tecnológica Nacional, Facultad Regional La Rioja  
-Grupo 5 · Cierre previsto: 18 de diciembre de 2026
+Sistema web de gestión para un gimnasio de levantamiento libre.
 
-| Campo | Dato |
+Atlas centraliza el ingreso de personas, la caja, las fichas, la agenda, las rutinas y la conversación entre administrador, entrenador y practicante. Es una sola aplicación web: el servidor publica las pantallas y habla con MySQL.
+
+| | |
 | --- | --- |
-| Equipo | Leonel Máximo Ochoa, Victor Benjamin Molina, Federico Gabriel Luna |
-| Cliente | Gimnasio de levantamiento libre |
-| Tipo de producto | Aplicación web de una sola pieza |
-| Código en este repositorio | Carpeta `TFI-GITHUB/` |
-| Documentación de cátedra | Carpeta `documentos/` (no versionada en el remoto del equipo) |
+| Producto | Aplicación web |
+| Código | Carpeta `TFI-GITHUB/` |
+| Puerto por defecto | `http://localhost:3000` |
 
 ---
 
-## 1. Presentación
+## Qué hace el sistema
 
-Atlas es una aplicación web que organiza el trabajo diario de un gimnasio de levantamiento libre según tres roles: **administrador**, **entrenador** y **practicante**. Cada persona ingresa con nombre o correo y contraseña; la sesión determina el menú y las pantallas disponibles. Un rol no abre las pantallas de otro.
+Cada persona entra con nombre o correo y contraseña. La sesión abre solo el menú de su rol.
 
-La situación, el problema, los objetivos, las tecnologías de referencia, el diagrama de Gantt y el DER de partida constan en la primera entrega técnica del grupo. Este repositorio concentra el **código ejecutable** y la documentación operativa necesaria para instalar, comprender y evaluar el programa.
+### Administrador
 
-La redacción de este documento sigue los criterios de precisión, claridad, concisión y objetividad de las guías de informe técnico de la cátedra.
+- Alta de administradores, entrenadores y practicantes
+- Caja: cobros (cuota) y pagos (egresos), con método de pago; resultado del mes y lo que falta recaudar
+- Fichas de practicantes y agenda de un entrenador
+- Tablero de inicio y conversación con el resto del personal y los practicantes
 
----
+### Entrenador
 
-## 2. Objetivos del sistema
+- Ejercicios propios y rutinas (alimentación y descanso incluidos)
+- Asignación de una rutina a varios practicantes a cargo
+- Agenda (día, hora, cupo, libre o con entrenador) y pedidos de horario
+- Inicio del día y conversación
 
-A partir de la primera entrega y de las decisiones de diseño posteriores, el sistema apunta a:
+### Practicante
 
-1. Permitir el ingreso diferenciado por rol y el control de sesión.
-2. Registrar administradores, entrenadores y practicantes, con asignación de entrenador a cargo y estado de ficha.
-3. Registrar cobros (cuota) y pagos (egresos), y mostrar el resultado del mes calendario.
-4. Administrar fichas de practicantes y la agenda visible de entrenadores.
-5. Permitir al entrenador definir ejercicios, armar rutinas, asignarlas y gestionar turnos y solicitudes.
-6. Permitir al practicante pedir horarios, consultar su rutina y comunicarse con su entorno.
-7. Mantener un canal de mensajes entre usuarios, con vigencia acotada.
-8. Dejar el programa instalable, documentado y verificable mediante pruebas repetibles.
+- Pedido de turnos, baja y recuperación de hora el mismo día (con ficha activa y cuota del mes)
+- Consulta de rutina asignada y registro semanal
+- Inicio y conversación con su entorno
 
----
+### Reglas automáticas (una vez por día de calendario, al abrir una pantalla con sesión)
 
-## 3. Alcance funcional por rol
-
-### 3.1. Ingreso (común)
-
-- Campos: usuario (nombre o correo) y contraseña.
-- Si hay una sola coincidencia en `USUARIO`, se guarda en sesión `id_usuario`, `rol` y `nombre`, y se abre el menú del rol.
-- Si el nombre corresponde a más de una persona, se exige el correo.
-- Sin sesión, toda pantalla de rol vuelve al ingreso.
-- Salir destruye la sesión.
-
-### 3.2. Administrador
-
-| Función | Qué hace | Efecto principal |
-| --- | --- | --- |
-| Alta unificada | Crea administrador, entrenador o practicante | Filas en `USUARIO` y, según el caso, `ENTRENADOR` o `PRACTICANTE` |
-| Caja — cobro | Fecha, concepto, monto, practicante y método de pago | `MOVIMIENTO` tipo cobro; actualiza `cuota_al_dia` si el cobro es positivo en el mes actual |
-| Caja — pago | Fecha, concepto, monto y método | `MOVIMIENTO` tipo pago, con método y sin practicante; no altera cuotas |
-| Resultado del mes | Selección de mes | Cobros, pagos, resultado y lo que falta recaudar (cuotas de quienes aún no pagaron); montos con `$` y colores |
-| Fichas | Estado de practicantes; agenda de un entrenador | Alta/baja de ficha; puede soltar horarios fijos; permite quitar horas de agenda |
-| Inicio | Tablero | Deudores, cifras del mes, clases de hoy y conversación |
-| Conversación | Canal único de mensajes (consulta y chat fusionados); pendientes con ícono de carta, listado de a cinco; al abrir se marca leído en la base | `MENSAJE` y `CONVERSACION_VISTA` (las filas viejas de `CONSULTA` pasan a este canal) |
-
-### 3.3. Entrenador
-
-| Función | Qué hace | Efecto principal |
-| --- | --- | --- |
-| Ejercicios | Alta de ejercicios propios | `EJERCICIO` con `id_entrenador` de la sesión |
-| Rutina | Nombre, alimentación, descanso; alta de ejercicios con orden, series y repeticiones | `RUTINA`, `RUTINA_EJERCICIO` (también ejercicios comunes sin entrenador) |
-| Asignación | Une una rutina con practicantes a cargo | `ASIGNACION` sin copiar la rutina |
-| Agenda | Día, horas, cupo, tipo libre o con entrenador | `TURNO`; permite sacar horas con confirmación |
-| Solicitudes | Aceptar, rechazar, gestionar bajas | `SOLICITUD` (`pendiente`, `aceptada`, `rechazada`, `baja_pedida`); el cupo cuenta aceptadas y bajas pedidas |
-| Inicio y conversación | Clases de hoy, pedidos, conversación | Solo opera sobre turnos, rutinas y practicantes a su cargo |
-
-### 3.4. Practicante
-
-| Función | Qué hace | Efecto principal |
-| --- | --- | --- |
-| Horarios | Ver grilla, pedir turno, pedir baja, recuperar hora el mismo día | `SOLICITUD`, `RECUPERACION`; exige ficha activa y cobro positivo del mes |
-| Rutina | Ver asignación y registro semanal | `ASIGNACION`, `RUTINA`, `REGISTRO` |
-| Inicio y conversación | Cuota, horas, semana, rutina, mensajes | Comunicación con el entrenador u otras personas en el canal único de conversación |
-
-### 3.5. Reglas diarias (sin pantalla propia)
-
-Con sesión, al abrir una pantalla de rol, una vez por día de calendario:
-
-1. Las filas de `CONSULTA` pasan a `MENSAJE` (conversación unificada) y se borran mensajes/consultas con más de siete días.
-2. Tras la última hora del día, se anotan ejercicios en `REGISTRO` y se retiran asignaciones vencidas.
-3. Los horarios fijos se sueltan (pasan a `rechazada`) si la ficha está inactiva o falta un cobro positivo del mes.
-
-Si ese día nadie entra, esas reglas no se ejecutan. El cambio de estado en fichas puede disparar el soltado de horarios al guardar.
+1. Las consultas antiguas pasan al canal de mensajes; se borran mensajes con más de siete días.
+2. Tras la última hora del día se anotan ejercicios en el registro y se retiran asignaciones vencidas.
+3. Se sueltan horarios fijos si la ficha está inactiva o falta un cobro positivo del mes.
 
 ---
 
-## 4. Stack tecnológico
+## Requisitos
 
-| Capa | Tecnología | Uso en Atlas |
-| --- | --- | --- |
-| Lenguaje del servidor | JavaScript (Node.js) | Publicación de páginas, formularios y consultas |
-| Marco HTTP | Express 5 | Rutas, sesión y archivos estáticos |
-| Sesión | express-session | Identidad y rol tras el ingreso |
-| Base de datos | MySQL 8 | Persistencia del DER ampliado |
-| Cliente SQL | mysql2 | Pool de conexiones |
-| Presentación | HTML, CSS, JavaScript en el navegador | Pantallas por rol, temas de color, tablas |
-| Herramientas de construcción (no forman el producto) | Cursor, Visual Studio, DBeaver | Desarrollo y administración de la base |
-
-No se incorpora React ni una aplicación nativa para celular: el alcance es una sola aplicación web, con presentación adaptable a pantallas chicas.
-
-Dependencias declaradas en `TFI-GITHUB/backend/package.json`: `express`, `express-session`, `mysql2`.
-
----
-
-## 5. Arquitectura del software
-
-```
-Navegador  →  Express (server.js → app.js)  →  MySQL (base atlas)
-                 │
-                 ├─ middleware: rol, reglas del día, encabezado
-                 ├─ módulos (ejercicios/, caja/): rutas → servicio → consultas → vista
-                 ├─ rutas/ y vistas/: resto de funciones
-                 └─ frontend/: HTML, CSS, JS, tipografías e imágenes
-```
-
-- `server.js` abre el puerto **3000**.
-- `app.js` monta sesión, control de acceso, módulos y el frontend.
-- Las rutas dinámicas de rol se registran **antes** de los archivos estáticos, para que el HTML generado no quede tapado por la plantilla en disco.
-- `ejercicios/` y `caja/` siguen el mismo patrón de responsabilidades (HTTP, reglas, SQL, HTML).
-- El detalle de capas está en `TFI-GITHUB/backend/ARQUITECTURA.txt`.
-
----
-
-## 6. Modelo de datos (resumen)
-
-Partida: DER de la primera entrega (`USUARIO`, `ENTRENADOR`, `PRACTICANTE`, `TURNO`, `SOLICITUD`, `RUTINA`, `CONSULTA`, `MOVIMIENTO`).
-
-Ampliaciones vigentes en el script de instalación:
-
-| Tabla / atributo | Rol en el sistema |
+| Componente | Notas |
 | --- | --- |
-| `EJERCICIO` | Ejercicio propio o común (`id_entrenador` nulo) |
-| `RUTINA` | Sin practicante; incluye alimentación y descanso |
-| `RUTINA_EJERCICIO` | Orden, series y repeticiones |
-| `ASIGNACION` | Misma rutina, varios practicantes |
-| `SOLICITUD.estado` | Incluye `baja_pedida` |
-| `MENSAJE` | Conversación entre dos usuarios (canal único; sustituye la consulta aparte) |
-| `CONVERSACION_VISTA` | Hasta qué mensaje abrió cada persona (persiste al cerrar sesión) |
-| `RECUPERACION` | Cambio de hora el mismo día |
-| `REGISTRO` | Ejercicios anotados al cerrar el día |
-| `MOVIMIENTO.metodo_pago` | Método del cobro y del pago |
+| Node.js | Compatible con el `package.json` del backend |
+| MySQL 8 | Permiso para crear bases y tablas |
+| Cliente SQL (opcional) | Para ejecutar el script de instalación |
 
-El instalador único es `TFI-GITHUB/backend/sql/crear_tablas.sql`. Se ejecuta en una **base nueva**. En una base ya cargada no se vuelve a ejecutar; existen scripts sueltos solo para migraciones históricas (ver `TFI-GITHUB/backend/sql/LEEME.txt`).
+Dependencias del servidor (`TFI-GITHUB/backend/package.json`): `express`, `express-session`, `mysql2`.
 
 ---
 
-## 7. Estructura del repositorio
+## Instalación
 
-```
-.
-├── README.md                 ← este documento (visión del proyecto en GitHub)
-├── LEEME.txt                 ← arranque breve en la raíz
-├── .gitignore
-└── TFI-GITHUB/
-    ├── LEEME.txt
-    ├── frontend/             ← páginas, css, js, tipografías, imágenes
-    │   ├── ingreso.html
-    │   ├── administrador/
-    │   ├── entrenador/
-    │   ├── practicante/
-    │   ├── css/  js/  fonts/  img/
-    │   └── LEEME.txt (y LEEME por carpeta)
-    └── backend/
-        ├── server.js         ← arranque
-        ├── app.js            ← composición
-        ├── package.json
-        ├── .env.example
-        ├── ARQUITECTURA.txt
-        ├── LEEME.txt
-        ├── config/           ← MySQL y ruta al frontend
-        ├── comun/            ← fechas, HTML, errores, horas, iconos
-        ├── middleware/
-        ├── ejercicios/       ← módulo
-        ├── caja/             ← módulo
-        ├── rutas/  vistas/   ← resto de pantallas
-        ├── servicios/        ← mantenimiento diario, agenda
-        ├── sql/              ← crear_tablas.sql y migraciones
-        ├── pruebas/          ← contratos HTTP + MySQL
-        └── cargar-datos-demo.js
-```
+### 1. Base de datos
 
-En la máquina de trabajo del equipo existen además `documentos/`, `bitacora.txt` e `informe_de_cambios.txt`. Esos materiales de cátedra y de seguimiento **no se publican** en el remoto, de acuerdo con la política de qué se versiona.
+En un cliente MySQL, ejecutar una sola vez (instalación nueva):
 
----
+`TFI-GITHUB/backend/sql/crear_tablas.sql`
 
-## 8. Requisitos previos
+Crea la base `atlas`, las tablas y el primer administrador. El correo y la contraseña iniciales están solo en ese script.
 
-1. **Node.js** (compatible con el `package.json` del backend; se verificó con Node.js 24 en el entorno de desarrollo del equipo).
-2. **MySQL** 8 (o compatible), con permiso para crear bases y tablas.
-3. Cliente SQL opcional (por ejemplo DBeaver) para ejecutar `crear_tablas.sql`.
+En una base ya cargada no se vuelve a ejecutar ese archivo. Migraciones puntuales: `TFI-GITHUB/backend/sql/LEEME.txt`.
 
----
-
-## 9. Instalación y ejecución
-
-### 9.1. Base de datos (una sola vez en instalación nueva)
-
-1. Abrir un cliente MySQL.
-2. Ejecutar el contenido de `TFI-GITHUB/backend/sql/crear_tablas.sql`.
-3. Comprobar que exista la base `atlas` (o el nombre que se configure después) y el administrador inicial.
-
-El correo y la contraseña del primer administrador constan **únicamente** en ese script (comentario junto al `INSERT`). No se reproducen en este README.
-
-### 9.2. Dependencias y servidor
+### 2. Servidor
 
 ```bash
 cd TFI-GITHUB/backend
@@ -217,21 +76,19 @@ npm install
 npm start
 ```
 
-La aplicación queda en `http://localhost:3000`. La raíz sirve el ingreso.
+Abrir `http://localhost:3000` (la raíz muestra el ingreso).
 
-### 9.3. Variables de entorno
+### 3. Variables de entorno
 
-No es obligatorio editar el código. Se usan:
-
-| Variable | Significado | Si no se define |
+| Variable | Significado | Valor si no se define |
 | --- | --- | --- |
 | `MYSQL_HOST` | Equipo de MySQL | `localhost` |
 | `MYSQL_USER` | Usuario de MySQL | `root` |
-| `MYSQL_PASSWORD` | Contraseña del usuario | vacía |
+| `MYSQL_PASSWORD` | Contraseña | vacía |
 | `ATLAS_DB_NAME` | Nombre de la base | `atlas` |
-| `ATLAS_SESSION_SECRET` | Secreto de la sesión web | valor local de desarrollo |
+| `ATLAS_SESSION_SECRET` | Secreto de sesión | valor local de desarrollo |
 
-Plantilla: `TFI-GITHUB/backend/.env.example`. Un archivo `.env` real **no** se sube al repositorio.
+Plantilla: `TFI-GITHUB/backend/.env.example`. El archivo `.env` real no se publica.
 
 Ejemplo en Windows PowerShell:
 
@@ -241,90 +98,218 @@ $env:MYSQL_PASSWORD = "tu_contraseña"
 npm start
 ```
 
-### 9.4. Datos de demostración (opcional)
+### 4. Datos de demostración (opcional)
 
 ```bash
 node cargar-datos-demo.js
 ```
 
-Carga un volumen de prueba (entrenadores y practicantes). No reemplaza al administrador inicial. La clave de esas cuentas de prueba está indicada en el propio script, no en este README.
+Carga volumen de prueba. No reemplaza al administrador inicial. Las claves de esas cuentas están en el propio script.
 
----
-
-## 10. Pruebas
-
-Desde `TFI-GITHUB/backend`:
+### 5. Pruebas (opcional)
 
 ```bash
 npm test
 ```
 
-Las pruebas:
-
-- crean un esquema MySQL temporal;
-- ejercen flujos HTTP (ingreso, altas, caja, ejercicios, rutinas, agenda, mantenimiento);
-- contrastan pantallas y filas;
-- eliminan el esquema al terminar.
-
-No utilizan la base de trabajo. La variable `ATLAS_QA_ORIGINAL` solo se usa si se desea comparar a propósito con un `server.js` de referencia; en uso normal debe permanecer sin definir.
+Usa un esquema MySQL temporal; no toca la base de trabajo.
 
 ---
 
-## 11. Criterios de diseño relevantes para la evaluación
+## Arquitectura
 
-1. **Separación por responsabilidades** en el servidor: arranque, sesión, módulos por función, consultas SQL y armado de HTML.
-2. **Misma aplicación web** para escritorio y pantalla chica (CSS adaptable; sin app nativa).
-3. **Integridad por rol**: el middleware bloquea carpetas ajenas; las escrituras comprueban pertenencia (turnos, rutinas, practicantes a cargo).
-4. **Caja coherente con el DER ampliado**: cobro con método y practicante; pago con método y sin practicante; resultado = cobros − pagos; montos formateados y coloreados en el inicio y en la caja.
-5. **Conversación unificada** con lectura persistente (`CONVERSACION_VISTA`).
-6. **Instalación reproducible** con un script SQL final y variables de entorno, sin secretos en el texto público del repositorio.
-7. **Documentación operativa** en `LEEME.txt` por carpeta y arquitectura en `ARQUITECTURA.txt`.
+```
+Navegador  →  Express (server.js → app.js)  →  MySQL (base atlas)
+                 │
+                 ├─ middleware (rol, reglas del día, encabezado)
+                 ├─ módulos (ejercicios/, caja/): rutas → servicio → consultas → vista
+                 ├─ rutas/ y vistas/ (resto de funciones)
+                 └─ frontend/ (HTML, CSS, JS)
+```
 
----
+- Puerto **3000**
+- Las rutas dinámicas de rol se registran antes de los archivos estáticos
+- Detalle de capas: `TFI-GITHUB/backend/ARQUITECTURA.txt`
 
-## 12. Mapa de documentación
-
-| Documento | Ubicación | Contenido |
-| --- | --- | --- |
-| README del proyecto | `README.md` (raíz) | Visión, alcance, instalación y criterios de evaluación |
-| Arranque breve | `LEEME.txt`, `TFI-GITHUB/LEEME.txt` | Pasos mínimos |
-| Backend | `TFI-GITHUB/backend/LEEME.txt` | Carpetas y comportamiento |
-| Arquitectura | `TFI-GITHUB/backend/ARQUITECTURA.txt` | Capas y módulos |
-| SQL | `TFI-GITHUB/backend/sql/LEEME.txt` | Instalador y migraciones |
-| Frontend | `TFI-GITHUB/frontend/**/LEEME.txt` | Pantallas por rol y recursos |
-| Informe y normas de cátedra | `documentos/` (local) | Primera entrega, Gantt, guías APA e informe final |
+**Stack:** Node.js, Express 5, express-session, MySQL 8, mysql2, HTML/CSS/JavaScript en el navegador.
 
 ---
 
-## 13. Contribución dentro del equipo
+## Diagrama entidad–relación
 
-El repositorio central es del equipo (Victor, Leonel y Federico). Antes de integrar o publicar:
+Esquema vigente del instalador `crear_tablas.sql`.
 
-1. `git fetch` y revisión de commits ajenos.
-2. Lectura del diff del compañero.
-3. Registro local en el informe de cambios / bitácora cuando corresponda.
-4. Sin `push --force` sobre el trabajo no integrado.
+```mermaid
+erDiagram
+  USUARIO ||--o| ENTRENADOR : es
+  USUARIO ||--o| PRACTICANTE : es
+  ENTRENADOR ||--o{ PRACTICANTE : a_cargo
+  ENTRENADOR ||--o{ TURNO : agenda
+  ENTRENADOR ||--o{ EJERCICIO : define
+  ENTRENADOR ||--o{ RUTINA : arma
+  PRACTICANTE ||--o{ SOLICITUD : pide
+  TURNO ||--o{ SOLICITUD : recibe
+  RUTINA ||--o{ RUTINA_EJERCICIO : incluye
+  EJERCICIO ||--o{ RUTINA_EJERCICIO : figura_en
+  RUTINA ||--o{ ASIGNACION : se_asigna
+  PRACTICANTE ||--o{ ASIGNACION : recibe
+  PRACTICANTE ||--o{ CONSULTA : plantea
+  ENTRENADOR ||--o{ CONSULTA : responde
+  USUARIO ||--o{ MENSAJE : participa
+  USUARIO ||--o{ CONVERSACION_VISTA : lee
+  PRACTICANTE ||--o{ RECUPERACION : recupera
+  TURNO ||--o{ RECUPERACION : origen_destino
+  PRACTICANTE ||--o{ REGISTRO : entrena
+  USUARIO ||--o{ MOVIMIENTO : registra
+  PRACTICANTE ||--o{ MOVIMIENTO : cuota
 
-El código se mantiene en español en comentarios y textos de pantalla orientados al usuario del gimnasio.
+  USUARIO {
+    int id_usuario PK
+    string nombre
+    string correo
+    string contrasena
+    enum rol
+  }
+  ENTRENADOR {
+    int id_entrenador PK
+    int id_usuario FK
+  }
+  PRACTICANTE {
+    int id_practicante PK
+    int id_usuario FK
+    int id_entrenador FK
+    enum estado
+    bool cuota_al_dia
+  }
+  TURNO {
+    int id_turno PK
+    int id_entrenador FK
+    string dia
+    time hora
+    int cupo
+    enum tipo
+  }
+  SOLICITUD {
+    int id_solicitud PK
+    int id_practicante FK
+    int id_turno FK
+    enum estado
+  }
+  EJERCICIO {
+    int id_ejercicio PK
+    int id_entrenador FK
+    string nombre
+    string detalle
+  }
+  RUTINA {
+    int id_rutina PK
+    int id_entrenador FK
+    string nombre
+    string alimentacion
+    string descanso_cuidado
+  }
+  RUTINA_EJERCICIO {
+    int id_rutina PK_FK
+    int id_ejercicio PK_FK
+    int orden
+    int series
+    int repeticiones
+  }
+  ASIGNACION {
+    int id_asignacion PK
+    int id_rutina FK
+    int id_practicante FK
+  }
+  CONSULTA {
+    int id_consulta PK
+    int id_practicante FK
+    int id_entrenador FK
+    string pregunta
+    string respuesta
+    datetime fecha
+  }
+  MENSAJE {
+    int id_mensaje PK
+    int id_usuario_a FK
+    int id_usuario_b FK
+    int id_autor FK
+    string texto
+    datetime fecha
+  }
+  CONVERSACION_VISTA {
+    int id_usuario PK_FK
+    int id_otro PK_FK
+    int id_mensaje_visto
+  }
+  RECUPERACION {
+    int id_recuperacion PK
+    int id_practicante FK
+    int id_turno FK
+    int id_turno_recuperacion FK
+    date fecha
+    string motivo
+  }
+  REGISTRO {
+    int id_registro PK
+    int id_practicante FK
+    date fecha
+    string rutina
+    string ejercicio
+    int orden
+    int series
+    int repeticiones
+  }
+  MOVIMIENTO {
+    int id_movimiento PK
+    int id_usuario FK
+    int id_practicante FK
+    date fecha
+    string concepto
+    decimal monto
+    enum metodo_pago
+    enum tipo
+  }
+```
+
+### Tablas en breve
+
+| Tabla | Función |
+| --- | --- |
+| `USUARIO` | Persona que ingresa (rol administrador, entrenador o practicante) |
+| `ENTRENADOR` / `PRACTICANTE` | Extensión del usuario; el practicante tiene entrenador a cargo, estado de ficha y cuota |
+| `TURNO` / `SOLICITUD` | Agenda y pedidos (`pendiente`, `aceptada`, `rechazada`, `baja_pedida`) |
+| `EJERCICIO` / `RUTINA` / `RUTINA_EJERCICIO` / `ASIGNACION` | Catálogo, rutina con alimentación y descanso, ejercicios ordenados, misma rutina a varios practicantes |
+| `CONSULTA` | Filas históricas; el canal activo es `MENSAJE` |
+| `MENSAJE` / `CONVERSACION_VISTA` | Conversación entre dos usuarios; hasta qué mensaje abrió cada uno |
+| `RECUPERACION` | Cambio de hora el mismo día |
+| `REGISTRO` | Ejercicios anotados al cerrar el día |
+| `MOVIMIENTO` | Cobro (con practicante) o pago (sin practicante); ambos con método |
 
 ---
 
-## 14. Estado y limitaciones conocidas
+## Estructura del repositorio
 
-- El programa opera como aplicación web local (puerto 3000); no se describe aquí un despliegue en la nube.
-- Las contraseñas de usuario se almacenan según el diseño actual del script de instalación (sin presentar el valor en este documento).
-- La limitación de las reglas diarias si el primer acceso del día ocurre antes del cierre de la última clase está documentada en el inventario de pruebas (`TFI-GITHUB/backend/pruebas/COBERTURA.txt`).
+```
+.
+├── README.md
+├── LEEME.txt
+├── .gitignore
+└── TFI-GITHUB/
+    ├── frontend/          pantallas, estilos y scripts del navegador
+    └── backend/           servidor, SQL, módulos y pruebas
+        ├── server.js
+        ├── app.js
+        ├── sql/crear_tablas.sql
+        ├── .env.example
+        └── ARQUITECTURA.txt
+```
+
+Guías operativas por carpeta: `LEEME.txt` en raíz, `TFI-GITHUB/`, `backend/`, `frontend/` y `sql/`.
 
 ---
 
-## 15. Referencia académica
+## Notas de operación
 
-Universidad Tecnológica Nacional — Facultad Regional La Rioja.  
-Trabajo Final Integrador.  
-Profesor de la materia / profesor tutor: según carátula de la primera entrega del grupo.  
-
-Primera entrega de referencia: *Atlas — entrega TFI grupo 5* (PDF en `documentos/`, no publicado en el remoto).
-
----
-
-*Documento del repositorio de código. Se actualiza cuando cambian el alcance funcional publicado, la forma de instalación, la arquitectura del backend o las variables de entorno.*
+- Despliegue previsto como aplicación local en el puerto 3000; este documento no describe un hosting en la nube.
+- Las contraseñas se almacenan según el diseño del script de instalación; no se publican aquí.
+- Si el primer acceso del día ocurre antes del cierre de la última clase, el comportamiento de las reglas diarias está detallado en `TFI-GITHUB/backend/pruebas/COBERTURA.txt`.
