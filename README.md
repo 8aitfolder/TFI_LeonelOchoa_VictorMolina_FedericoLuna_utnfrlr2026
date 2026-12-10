@@ -7,7 +7,7 @@ Grupo 5 · Cierre previsto: 18 de diciembre de 2026
 | Campo | Dato |
 | --- | --- |
 | Equipo | Leonel Máximo Ochoa, Victor Benjamin Molina, Federico Gabriel Luna |
-| Cliente (situación de trabajo) | Gimnasio de levantamiento libre |
+| Cliente | Gimnasio de levantamiento libre |
 | Tipo de producto | Aplicación web de una sola pieza |
 | Código en este repositorio | Carpeta `TFI-GITHUB/` |
 | Documentación de cátedra | Carpeta `documentos/` (no versionada en el remoto del equipo) |
@@ -18,7 +18,7 @@ Grupo 5 · Cierre previsto: 18 de diciembre de 2026
 
 Atlas es una aplicación web que organiza el trabajo diario de un gimnasio de levantamiento libre según tres roles: **administrador**, **entrenador** y **practicante**. Cada persona ingresa con nombre o correo y contraseña; la sesión determina el menú y las pantallas disponibles. Un rol no abre las pantallas de otro.
 
-El gimnasio del trabajo es ficticio. La situación, el problema, los objetivos, las tecnologías de referencia, el diagrama de Gantt y el DER de partida constan en la primera entrega técnica del grupo. Este repositorio concentra el **código ejecutable** y la documentación operativa necesaria para instalar, comprender y evaluar el programa.
+La situación, el problema, los objetivos, las tecnologías de referencia, el diagrama de Gantt y el DER de partida constan en la primera entrega técnica del grupo. Este repositorio concentra el **código ejecutable** y la documentación operativa necesaria para instalar, comprender y evaluar el programa.
 
 La redacción de este documento sigue los criterios de precisión, claridad, concisión y objetividad de las guías de informe técnico de la cátedra.
 
@@ -30,7 +30,7 @@ A partir de la primera entrega y de las decisiones de diseño posteriores, el si
 
 1. Permitir el ingreso diferenciado por rol y el control de sesión.
 2. Registrar administradores, entrenadores y practicantes, con asignación de entrenador a cargo y estado de ficha.
-3. Registrar cobros (cuota) y mostrar el resultado del mes calendario.
+3. Registrar cobros (cuota) y pagos (egresos), y mostrar el resultado del mes calendario.
 4. Administrar fichas de practicantes y la agenda visible de entrenadores.
 5. Permitir al entrenador definir ejercicios, armar rutinas, asignarlas y gestionar turnos y solicitudes.
 6. Permitir al practicante pedir horarios, consultar su rutina y comunicarse con su entorno.
