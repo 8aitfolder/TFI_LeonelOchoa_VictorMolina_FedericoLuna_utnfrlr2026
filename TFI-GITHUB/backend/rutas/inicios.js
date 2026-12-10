@@ -3,6 +3,7 @@ const rutas = require('express').Router();
 const { paginaMenuAdministrador } = require('../vistas/inicioAdministrador');
 const { paginaMenuEntrenador } = require('../vistas/inicioEntrenador');
 const { paginaMenuPracticante } = require('../vistas/inicioPracticante');
+const { noSePudoLeer } = require('../comun/errores');
 
 // Abre el inicio del administrador con la cuota, el mes, las clases y la conversación.
 rutas.get('/administrador/menu.html', async (req, res) => {
@@ -18,8 +19,7 @@ rutas.get('/administrador/menu.html', async (req, res) => {
     const chat = Number.isInteger(pedido) && pedido > 0 ? pedido : 0;
     await paginaMenuAdministrador(req, res, aviso, chat);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -41,8 +41,7 @@ rutas.get('/entrenador/menu.html', async (req, res) => {
     const chat = Number.isInteger(pedido) && pedido > 0 ? pedido : 0;
     await paginaMenuEntrenador(req, res, aviso, chat);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -63,8 +62,7 @@ rutas.get('/practicante/menu.html', async (req, res) => {
     const chat = Number.isInteger(pedido) && pedido > 0 ? pedido : 0;
     await paginaMenuPracticante(req, res, aviso, chat);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 

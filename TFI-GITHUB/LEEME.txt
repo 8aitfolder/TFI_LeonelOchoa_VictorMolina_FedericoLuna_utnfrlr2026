@@ -1,10 +1,14 @@
 Atlas — código de la aplicación
 
+La documentación de evaluación del repositorio está en ../README.md
+(presentación, roles, stack, arquitectura, instalación y pruebas).
+
 frontend
     Lo que abre el navegador: ingreso, menús por rol, formularios, css, tipografías e imágenes.
 
 backend
     Lo que corre en la computadora: publica las páginas, recibe los formularios y consulta MySQL.
+    La organización de capas y módulos está en backend/ARQUITECTURA.txt.
 
 Arranque rápido
 ---------------

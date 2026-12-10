@@ -45,14 +45,17 @@ Carpetas
 server.js       arranca el puerto
 app.js          monta sesión, control de rol, rutas y archivos estáticos
 config/         pool de MySQL y ruta al frontend
-comun/          fechas, texto HTML, entrenador de sesión, horas, chat e iconos
+comun/          fechas, texto HTML, errores HTTP, entrenador, horas e iconos
 middleware/     acceso por rol, reglas del día y encabezado con el nombre
-servicios/      mantenimiento diario, caja esperada y baja de turnos
-ejercicios/     alta y lista de ejercicios del entrenador
-rutas/          formularios y direcciones de cada función
-vistas/         HTML que arma cada pantalla
+ejercicios/     módulo: rutas, servicio, consultas y vista
+caja/           módulo: cobro, pago y mes, mismo patrón que ejercicios
+servicios/      mantenimiento diario y baja de turnos
+rutas/          formularios que todavía no pasaron a un módulo propio
+vistas/         HTML de esas pantallas
 sql/            scripts de MySQL
 pruebas/        contratos HTTP y MySQL
+
+El detalle de capas y nombres de archivo está en ARQUITECTURA.txt.
 
 Comportamiento (resumen)
 ------------------------

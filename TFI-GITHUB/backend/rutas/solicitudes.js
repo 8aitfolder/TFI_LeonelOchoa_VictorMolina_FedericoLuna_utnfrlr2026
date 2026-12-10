@@ -3,6 +3,7 @@ const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');
 const { paginaSolicitudes } = require('../vistas/solicitudes');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre los pedidos de los turnos del entrenador de la sesión.
 rutas.get('/entrenador/solicitudes.html', async (req, res) => {
@@ -23,8 +24,7 @@ rutas.get('/entrenador/solicitudes.html', async (req, res) => {
     const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
     await paginaSolicitudes(req, res, aviso);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -106,8 +106,7 @@ async function aceptarSolicitud(req, res) {
     res.redirect(303, destino + 'aceptada');
   } catch (error) {
     await conexion.rollback();
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   } finally {
     conexion.release();
   }
@@ -138,8 +137,7 @@ rutas.post('/entrenador/solicitudes/rechazar', async (req, res) => {
     );
     res.redirect(303, destino + (resultado.affectedRows === 0 ? 'ajena' : 'rechazada'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -164,8 +162,7 @@ rutas.post('/entrenador/solicitudes/aceptar-baja', async (req, res) => {
     );
     res.redirect(303, destino + (resultado.affectedRows === 0 ? 'ajena' : 'baja_ok'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -190,8 +187,7 @@ rutas.post('/entrenador/solicitudes/rechazar-baja', async (req, res) => {
     );
     res.redirect(303, destino + (resultado.affectedRows === 0 ? 'ajena' : 'baja_no'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -216,8 +212,7 @@ rutas.post('/entrenador/solicitudes/dar-baja', async (req, res) => {
     );
     res.redirect(303, destino + (resultado.affectedRows === 0 ? 'ajena' : 'dada_baja'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 

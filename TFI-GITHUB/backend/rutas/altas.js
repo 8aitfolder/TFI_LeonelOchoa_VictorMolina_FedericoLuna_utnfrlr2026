@@ -2,6 +2,7 @@
 const rutas = require('express').Router();
 const base = require('../config/base');
 const { paginaAlta } = require('../vistas/alta');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre el alta unificado. Las pantallas viejas vuelven acá.
 rutas.get('/administrador/alta.html', async (req, res) => {
@@ -22,8 +23,7 @@ rutas.get('/administrador/alta.html', async (req, res) => {
       : '';
     await paginaAlta(res, aviso, rol);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -71,8 +71,7 @@ async function guardarAltaUnificada(req, res) {
         res.redirect(303, destinoAlta('correo', rol));
         return;
       }
-      console.error(error);
-      res.status(500).send('<p>No se pudo guardar.</p>');
+      noSePudoGuardar(res, error);
     }
     return;
   }
@@ -96,8 +95,7 @@ async function guardarAltaUnificada(req, res) {
         res.redirect(303, destinoAlta('correo', rol));
         return;
       }
-      console.error(error);
-      res.status(500).send('<p>No se pudo guardar.</p>');
+      noSePudoGuardar(res, error);
     } finally {
       conexion.release();
     }
@@ -140,8 +138,7 @@ async function guardarAltaUnificada(req, res) {
       res.redirect(303, destinoAlta('correo', rol));
       return;
     }
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   } finally {
     conexion.release();
   }

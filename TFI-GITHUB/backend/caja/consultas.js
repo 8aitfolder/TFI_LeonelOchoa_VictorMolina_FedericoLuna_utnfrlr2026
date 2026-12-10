@@ -1,0 +1,89 @@
+// Lectura y escritura de MOVIMIENTO y de la cuota al día.
+const base = require('../config/base');
+
+// Lista practicantes para el desplegable del cobro.
+async function listarPracticantes() {
+  const [filas] = await base.query(
+    'SELECT p.id_practicante, u.nombre FROM PRACTICANTE p JOIN USUARIO u ON u.id_usuario = p.id_usuario ORDER BY u.nombre'
+  );
+  return filas;
+}
+
+// Suma cobros y pagos del período [inicio, fin).
+async function totalesDelPeriodo(inicio, fin) {
+  const [filas] = await base.query(
+    'SELECT ' +
+    'COALESCE(SUM(CASE WHEN tipo = \'cobro\' THEN monto ELSE 0 END), 0) AS cobros, ' +
+    'COALESCE(SUM(CASE WHEN tipo = \'pago\' THEN monto ELSE 0 END), 0) AS pagos ' +
+    'FROM MOVIMIENTO WHERE fecha >= ? AND fecha < ?',
+    [inicio, fin]
+  );
+  return {
+    cobros: Number(filas[0].cobros),
+    pagos: Number(filas[0].pagos)
+  };
+}
+
+// Suma la última cuota cobrada de cada practicante activo: monto esperado del mes.
+async function montoEsperadoActivos() {
+  const [filas] = await base.query(
+    'SELECT COALESCE(SUM((' +
+    'SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
+    'AND m.tipo = \'cobro\' AND m.monto > 0 ORDER BY m.fecha DESC, m.id_movimiento DESC LIMIT 1' +
+    ')), 0) AS esperado FROM PRACTICANTE p WHERE p.estado = \'activo\''
+  );
+  return Number(filas[0].esperado);
+}
+
+// True si ese practicante existe.
+async function existePracticante(idPracticante) {
+  const [filas] = await base.query(
+    'SELECT id_practicante FROM PRACTICANTE WHERE id_practicante = ?',
+    [idPracticante]
+  );
+  return filas.length > 0;
+}
+
+// Guarda un pago: sin practicante, sin método y sin tocar la cuota.
+async function insertarPago({ idUsuario, fecha, concepto, monto }) {
+  await base.query(
+    'INSERT INTO MOVIMIENTO (id_usuario, id_practicante, fecha, concepto, monto, metodo_pago, tipo) VALUES (?, NULL, ?, ?, ?, NULL, ?)',
+    [idUsuario, fecha, concepto, monto, 'pago']
+  );
+}
+
+// Guarda un cobro y actualiza cuota_al_dia según los cobros del mes calendario.
+async function insertarCobro({ idUsuario, idPracticante, fecha, concepto, monto, metodo }) {
+  const conexion = await base.getConnection();
+  try {
+    await conexion.beginTransaction();
+    await conexion.query(
+      'INSERT INTO MOVIMIENTO (id_usuario, id_practicante, fecha, concepto, monto, metodo_pago, tipo) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [idUsuario, idPracticante, fecha, concepto, monto, metodo, 'cobro']
+    );
+    await conexion.query(
+      'UPDATE PRACTICANTE SET cuota_al_dia = (' +
+      'SELECT IF(COUNT(*) > 0, 1, 0) FROM MOVIMIENTO ' +
+      'WHERE id_practicante = ? AND tipo = ? AND monto > 0 ' +
+      "AND fecha >= DATE_FORMAT(CURDATE(), '%Y-%m-01') " +
+      "AND fecha < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)" +
+      ') WHERE id_practicante = ?',
+      [idPracticante, 'cobro', idPracticante]
+    );
+    await conexion.commit();
+  } catch (error) {
+    await conexion.rollback();
+    throw error;
+  } finally {
+    conexion.release();
+  }
+}
+
+module.exports = {
+  existePracticante,
+  insertarCobro,
+  insertarPago,
+  listarPracticantes,
+  montoEsperadoActivos,
+  totalesDelPeriodo
+};

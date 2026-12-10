@@ -5,6 +5,7 @@ const { entrenadorDeSesion } = require('../comun/entrenador');
 const { diaPedido, horasPedidas } = require('../comun/horarios');
 const { sacarTurnos } = require('../servicios/agenda');
 const { paginaAgenda } = require('../vistas/agenda');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre la agenda con los turnos del entrenador de la sesión.
 rutas.get('/entrenador/agenda.html', async (req, res) => {
@@ -21,8 +22,7 @@ rutas.get('/entrenador/agenda.html', async (req, res) => {
     const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
     await paginaAgenda(req, res, aviso);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -69,8 +69,7 @@ rutas.post('/entrenador/agenda', async (req, res) => {
     res.redirect(303, destino + aviso);
   } catch (error) {
     await conexion.rollback();
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   } finally {
     conexion.release();
   }
@@ -100,8 +99,7 @@ rutas.post('/entrenador/agenda/sacar', async (req, res) => {
     const sacados = await sacarTurnos(idEntrenador, dia, horas);
     res.redirect(303, destino + (sacados === 0 ? 'falta' : 'sacado'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 

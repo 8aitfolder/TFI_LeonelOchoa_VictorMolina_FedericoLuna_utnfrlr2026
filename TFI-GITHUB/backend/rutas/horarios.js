@@ -4,6 +4,7 @@ const base = require('../config/base');
 const { diaDeHoy } = require('../comun/fechas');
 const { diaPedido, idsDePedido } = require('../comun/horarios');
 const { paginaHorariosPracticante } = require('../vistas/horarios');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre los horarios y pedidos del practicante de la sesión.
 rutas.get('/practicante/horarios.html', async (req, res) => {
@@ -34,8 +35,7 @@ rutas.get('/practicante/horarios.html', async (req, res) => {
 
     await paginaHorariosPracticante(req, res, aviso);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -137,8 +137,7 @@ rutas.post('/practicante/horarios', async (req, res) => {
     res.redirect(303, destino + aviso);
   } catch (error) {
     await conexion.rollback();
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   } finally {
     conexion.release();
   }
@@ -178,8 +177,7 @@ rutas.post('/practicante/horarios/baja', async (req, res) => {
     }
     res.redirect(303, destino + 'baja_pedida');
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -254,8 +252,7 @@ rutas.post('/practicante/recuperacion', async (req, res) => {
     res.redirect(303, destino + 'recuperado');
   } catch (error) {
     await conexion.rollback();
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   } finally {
     conexion.release();
   }

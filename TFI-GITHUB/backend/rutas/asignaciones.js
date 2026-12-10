@@ -3,6 +3,7 @@ const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');
 const { paginaAsignacion } = require('../vistas/asignaciones');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre la asignación con las rutinas y los practicantes de la sesión.
 rutas.get('/entrenador/asignacion.html', async (req, res) => {
@@ -11,8 +12,7 @@ rutas.get('/entrenador/asignacion.html', async (req, res) => {
     const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
     await paginaAsignacion(req, res, aviso);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -52,8 +52,7 @@ rutas.post('/entrenador/asignacion', async (req, res) => {
       await paginaAsignacion(req, res, 'Ese practicante ya tiene esta rutina.');
       return;
     }
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -78,8 +77,7 @@ rutas.post('/entrenador/asignacion/sacar', async (req, res) => {
     );
     res.redirect(303, '/entrenador/asignacion.html?aviso=' + (resultado.affectedRows === 0 ? '' : 'sacada'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 

@@ -1,6 +1,7 @@
 const { ejerciciosDelUsuario, prepararAlta } = require('./servicio');
 const { insertarEjercicio } = require('./consultas');
 const { renderizarEjercicios } = require('./vista');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Muestra de nuevo la página de ejercicios con el aviso (no redirige).
 async function mostrarEjercicios(req, res, aviso) {
@@ -15,8 +16,7 @@ function registrarEjercicios(app) {
     try {
       await mostrarEjercicios(req, res, '');
     } catch (error) {
-      console.error(error);
-      res.status(500).send('<p>No se pudo leer la base.</p>');
+      noSePudoLeer(res, error);
     }
   });
 
@@ -31,8 +31,7 @@ function registrarEjercicios(app) {
       await insertarEjercicio(ejercicio);
       await mostrarEjercicios(req, res, 'Quedó guardado.');
     } catch (error) {
-      console.error(error);
-      res.status(500).send('<p>No se pudo guardar.</p>');
+      noSePudoGuardar(res, error);
     }
   });
 }

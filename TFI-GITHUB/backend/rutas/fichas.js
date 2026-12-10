@@ -5,6 +5,7 @@ const { diaPedido, horasPedidas } = require('../comun/horarios');
 const { sacarTurnos } = require('../servicios/agenda');
 const { soltarHorariosFijos } = require('../servicios/mantenimiento');
 const { paginaFichas } = require('../vistas/fichas');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre las fichas con los datos de practicantes y entrenadores.
 rutas.get('/administrador/fichas.html', async (req, res) => {
@@ -19,8 +20,7 @@ rutas.get('/administrador/fichas.html', async (req, res) => {
     const aviso = Object.hasOwn(avisos, req.query.aviso) ? avisos[req.query.aviso] : '';
     await paginaFichas(req, res, aviso);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -45,8 +45,7 @@ rutas.post('/administrador/fichas/estado', async (req, res) => {
     await soltarHorariosFijos();
     res.redirect(303, destino + (estado === 'inactivo' ? 'baja' : 'alta'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -79,8 +78,7 @@ rutas.post('/administrador/fichas/turno', async (req, res) => {
     const sacados = await sacarTurnos(idEntrenador, dia, horas);
     res.redirect(303, baseDestino + '&aviso=' + (sacados === 0 ? 'falta' : 'sacado'));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 

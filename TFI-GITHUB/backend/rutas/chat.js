@@ -1,6 +1,8 @@
 // Chat: buscar persona, mandar o borrar mensaje, y las URLs viejas de consulta.
 const rutas = require('express').Router();
 const base = require('../config/base');
+const { entrenadorDeSesion } = require('../comun/entrenador');
+const { noSePudoBorrar, noSePudoGuardar } = require('../comun/errores');
 const { parUsuarios } = require('../comun/parUsuarios');
 
 // La consulta se escribe en el inicio. Esta dirección vuelve ahí.
@@ -41,8 +43,7 @@ rutas.post('/practicante/consulta', async (req, res) => {
       (aviso, id) => menuPracticante(aviso === 'vacio' ? 'invalida' : (aviso === 'enviado' ? 'enviada' : aviso), id)
     );
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -93,8 +94,7 @@ async function guardarMensaje(req, res, idDestino, textoMensaje, volver) {
     );
     res.redirect(303, volver('enviado', idDestino));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 }
 
@@ -111,12 +111,11 @@ async function borrarMensaje(req, res, idMensaje, idDestino, volver) {
     );
     res.redirect(303, volver(resultado.affectedRows === 0 ? 'ajena' : 'borrada', idDestino));
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo borrar.</p>');
+    noSePudoBorrar(res, error);
   }
 }
 
-// La respuesta del entrenador pasa al chat. Ya no se usa la fila de CONSULTA.
+// La respuesta del entrenador pasa al chat. Solo a un practicante a su cargo.
 rutas.post('/entrenador/consultas', async (req, res) => {
   const respuesta = String(req.body.respuesta || '').trim();
   const idPracticante = Number(req.body.id_practicante);
@@ -126,13 +125,29 @@ rutas.post('/entrenador/consultas', async (req, res) => {
     return;
   }
   try {
+    const idEntrenador = Number(await entrenadorDeSesion(req.session.id_usuario));
+    if (!Number.isInteger(idEntrenador) || idEntrenador <= 0) {
+      res.redirect(303, menuEntrenador('ajena', 0));
+      return;
+    }
+    // Resuelve id_usuario solo desde un practicante de este entrenador.
     if ((!Number.isInteger(idUsuario) || idUsuario <= 0) && Number.isInteger(idPracticante) && idPracticante > 0) {
       const [persona] = await base.query(
-        'SELECT id_usuario FROM PRACTICANTE WHERE id_practicante = ?',
-        [idPracticante]
+        'SELECT id_usuario FROM PRACTICANTE WHERE id_practicante = ? AND id_entrenador = ?',
+        [idPracticante, idEntrenador]
       );
-      idUsuario = persona.length > 0 ? persona[0].id_usuario : 0;
+      idUsuario = persona.length > 0 ? Number(persona[0].id_usuario) : 0;
     }
+    // Exige que el destinatario sea practicante a cargo, venga de id_usuario o de id_practicante.
+    const [aCargo] = await base.query(
+      'SELECT id_usuario FROM PRACTICANTE WHERE id_usuario = ? AND id_entrenador = ?',
+      [idUsuario, idEntrenador]
+    );
+    if (!Number.isInteger(idUsuario) || idUsuario <= 0 || aCargo.length === 0) {
+      res.redirect(303, menuEntrenador('ajena', 0));
+      return;
+    }
+    idUsuario = Number(aCargo[0].id_usuario);
     await guardarMensaje(
       req,
       res,
@@ -141,8 +156,7 @@ rutas.post('/entrenador/consultas', async (req, res) => {
       (aviso, id) => menuEntrenador(aviso === 'vacio' ? 'falta' : (aviso === 'enviado' ? 'guardada' : aviso), id)
     );
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 

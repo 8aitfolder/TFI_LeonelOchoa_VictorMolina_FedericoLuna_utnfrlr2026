@@ -5,6 +5,7 @@ const fs = require('fs');
 const paginas = require('../config/paginas');
 const path = require('path');
 const { texto } = require('../comun/html');
+const { noSePudoLeer } = require('../comun/errores');
 
 // Cierra la sesión y vuelve al ingreso.
 rutas.get('/salir', (req, res) => {
@@ -53,8 +54,7 @@ rutas.post('/ingreso', async (req, res) => {
     req.session.nombre = filas[0].nombre;
     res.redirect('/' + filas[0].rol + '/menu.html');
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 

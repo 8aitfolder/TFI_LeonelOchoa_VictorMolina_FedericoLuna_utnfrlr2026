@@ -106,10 +106,16 @@ async function conEntorno(probar) {
       pools.push(pool);
       return pool;
     };
+    // ATLAS_QA_ORIGINAL solo para comparar con un server.js viejo a propósito.
+    // Si queda puesta de una corrida anterior, estas pruebas no miran app.js.
     const app = process.env.ATLAS_QA_ORIGINAL
       ? cargarOriginal(process.env.ATLAS_QA_ORIGINAL, nombre)
       : require('../app');
-    if (!process.env.ATLAS_QA_ORIGINAL) assert.ok(pools.includes(require('../config/base')));
+    if (process.env.ATLAS_QA_ORIGINAL) {
+      console.warn('ATLAS_QA_ORIGINAL activo: se prueba el archivo de referencia, no app.js');
+    } else {
+      assert.ok(pools.includes(require('../config/base')));
+    }
     assert.equal(pools.length, 1, 'La aplicación debe compartir el pool de la base temporal');
     servidor = app.listen(0, '127.0.0.1');
     await once(servidor, 'listening');

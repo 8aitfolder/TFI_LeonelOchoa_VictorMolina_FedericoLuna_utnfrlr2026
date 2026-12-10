@@ -1,6 +1,9 @@
 Atlas
 
 Aplicación web del gimnasio de levantamiento libre.
+La visión completa del proyecto, el alcance por rol, la arquitectura y la
+instalación detallada están en README.md (raíz del repositorio).
+
 El informe, la bitácora y los diagramas no se suben a este repositorio.
 
 El código está en TFI-GITHUB.

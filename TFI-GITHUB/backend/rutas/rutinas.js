@@ -3,6 +3,7 @@ const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');
 const { paginaRutina, paginaRutinaPracticante } = require('../vistas/rutinas');
+const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre las rutinas del entrenador de la sesión.
 rutas.get('/entrenador/rutina.html', async (req, res) => {
@@ -22,8 +23,7 @@ rutas.get('/entrenador/rutina.html', async (req, res) => {
 
     await paginaRutina(req, res, aviso);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -32,8 +32,7 @@ rutas.get('/practicante/rutina.html', async (req, res) => {
   try {
     await paginaRutinaPracticante(req, res);
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 });
 
@@ -77,8 +76,7 @@ rutas.post('/entrenador/rutina', async (req, res) => {
     );
     res.redirect(303, '/entrenador/rutina.html?aviso=creada');
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -133,8 +131,7 @@ rutas.post('/entrenador/rutina/ejercicio', async (req, res) => {
       await paginaRutina(req, res, 'Ese ejercicio ya está en la rutina.');
       return;
     }
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 
@@ -182,8 +179,7 @@ async function moverEjercicio(req, res, sentido) {
     res.redirect(303, '/entrenador/rutina.html?aviso=movido');
   } catch (error) {
     await conexion.rollback();
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   } finally {
     conexion.release();
   }
@@ -218,8 +214,7 @@ rutas.post('/entrenador/rutina/ejercicio/sacar', async (req, res) => {
     }
     res.redirect(303, '/entrenador/rutina.html?aviso=eliminado');
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo guardar.</p>');
+    noSePudoGuardar(res, error);
   }
 });
 

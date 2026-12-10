@@ -1,0 +1,98 @@
+// Reglas de la caja: validación de monto y fecha, y armado del alta de cobro o pago.
+const {
+  existePracticante,
+  insertarCobro,
+  insertarPago,
+  listarPracticantes,
+  montoEsperadoActivos,
+  totalesDelPeriodo
+} = require('./consultas');
+
+const METODOS = ['efectivo', 'transferencia', 'debito', 'credito', 'mercado pago'];
+
+// Monto válido: número, mayor que 0 y que entre en la columna.
+function montoValido(valor) {
+  return Number.isFinite(valor) && valor > 0 && valor <= 99999999.99;
+}
+
+// Fecha del formulario: tiene que ser un día que exista.
+function fechaValida(valor) {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+  if (!partes) return false;
+  const anio = Number(partes[1]);
+  const mes = Number(partes[2]);
+  const dia = Number(partes[3]);
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  return fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia;
+}
+
+// Muestra el monto con dos decimales.
+function pesos(valor) {
+  return (Math.round(Number(valor) * 100) / 100).toFixed(2);
+}
+
+function metodosDePago() {
+  return METODOS.slice();
+}
+
+// Datos de la pantalla: practicantes, totales del mes y esperado.
+async function datosDeCaja(mesPedido, mesDeHoy, periodoMes) {
+  const practicantes = await listarPracticantes();
+  const pedido = mesPedido || mesDeHoy();
+  const periodo = periodoMes(pedido);
+  if (!periodo) {
+    return { practicantes, periodo: null, totales: null, esperado: null };
+  }
+  const totales = await totalesDelPeriodo(periodo.inicio, periodo.fin);
+  const esperado = await montoEsperadoActivos();
+  return { practicantes, periodo, totales, esperado };
+}
+
+// Valida el cuerpo y deja listo el alta. Sin tocar la base todavía.
+function prepararMovimiento(idUsuario, cuerpo) {
+  const tipo = String(cuerpo.tipo || '') === 'pago' ? 'pago' : 'cobro';
+  const fecha = String(cuerpo.fecha || '');
+  const concepto = String(cuerpo.concepto || '').trim();
+  const monto = Number(cuerpo.monto);
+  if (!fechaValida(fecha)) return { aviso: 'fecha', tipo };
+  if (concepto === '' || concepto.length > 160) return { aviso: 'concepto', tipo };
+  if (!montoValido(monto)) return { aviso: 'monto', tipo };
+
+  if (tipo === 'pago') {
+    return {
+      tipo,
+      movimiento: { idUsuario, fecha, concepto, monto }
+    };
+  }
+
+  const metodo = String(cuerpo.metodo_pago || '');
+  const idPracticante = Number(cuerpo.id_practicante);
+  if (!Number.isInteger(idPracticante) || idPracticante <= 0) return { aviso: 'practicante', tipo };
+  if (!METODOS.includes(metodo)) return { aviso: 'metodo', tipo };
+  return {
+    tipo,
+    movimiento: { idUsuario, idPracticante, fecha, concepto, monto, metodo }
+  };
+}
+
+// Guarda el cobro o el pago. Devuelve el aviso de resultado.
+async function guardarMovimiento(preparado) {
+  if (preparado.tipo === 'pago') {
+    await insertarPago(preparado.movimiento);
+    return 'guardado';
+  }
+  if (!(await existePracticante(preparado.movimiento.idPracticante))) return 'falta';
+  await insertarCobro(preparado.movimiento);
+  return 'guardado';
+}
+
+module.exports = {
+  datosDeCaja,
+  fechaValida,
+  guardarMovimiento,
+  metodosDePago,
+  montoEsperadoActivos,
+  montoValido,
+  pesos,
+  prepararMovimiento
+};

@@ -2,10 +2,10 @@
 const express = require('express');
 const session = require('express-session');
 const registrarEjercicios = require('./ejercicios/rutas');
+const registrarCaja = require('./caja/rutas');
 const { protegerRol, aplicarMantenimiento, prepararRespuesta } = require('./middleware/sesion');
 const rutasSesion = require('./rutas/sesion');
 const rutasAltas = require('./rutas/altas');
-const rutasCaja = require('./rutas/caja');
 const rutasFichas = require('./rutas/fichas');
 const rutasRutinas = require('./rutas/rutinas');
 const rutasAsignaciones = require('./rutas/asignaciones');
@@ -27,9 +27,9 @@ app.use(session({
 }));
 app.use(protegerRol, aplicarMantenimiento, prepararRespuesta);
 registrarEjercicios(app);
+registrarCaja(app);
 app.use(rutasSesion);
 app.use(rutasAltas);
-app.use(rutasCaja);
 app.use(rutasFichas);
 app.use(rutasRutinas);
 app.use(rutasAsignaciones);

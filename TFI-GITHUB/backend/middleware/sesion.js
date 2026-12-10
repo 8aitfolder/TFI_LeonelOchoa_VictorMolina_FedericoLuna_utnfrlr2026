@@ -1,6 +1,7 @@
 // Tres cosas de todas las pantallas de rol: permiso, reglas del día y nombre arriba.
 const fs = require('fs');
 const { texto } = require('../comun/html');
+const { noSePudoLeer } = require('../comun/errores');
 const { aplicarReglasDelDia } = require('../servicios/mantenimiento');
 
 // Sin sesión, una pantalla de rol vuelve al ingreso.
@@ -44,8 +45,7 @@ async function aplicarMantenimiento(req, res, next) {
     await aplicarReglasDelDia();
     next();
   } catch (error) {
-    console.error(error);
-    res.status(500).send('<p>No se pudo leer la base.</p>');
+    noSePudoLeer(res, error);
   }
 }
 

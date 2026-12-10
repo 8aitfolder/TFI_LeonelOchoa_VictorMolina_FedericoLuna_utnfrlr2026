@@ -1,0 +1,56 @@
+Arquitectura del programa Atlas
+===============================
+
+Qué es
+------
+Una aplicación web en un solo proceso Node.js. Express publica las páginas
+de frontend, recibe los formularios y habla con MySQL. No hay API aparte
+ni un segundo programa para el celular: son las mismas páginas.
+
+Capas
+-----
+server.js     Abre el puerto 3000.
+app.js        Monta sesión, control de rol, módulos y archivos estáticos.
+
+config/       Conexión a MySQL y ruta al frontend.
+comun/        Utilidades transversales: fechas, HTML, errores HTTP, horas,
+              entrenador de la sesión.
+middleware/   Quién puede entrar a cada carpeta de rol, reglas del día y
+              nombre en el encabezado.
+
+Módulos con el mismo patrón de archivos
+---------------------------------------
+ejercicios/ y caja/ siguen el mismo orden:
+
+  rutas.js       Direcciones HTTP. No llevan SQL.
+  servicio.js    Validaciones y reglas. No arma HTML ni habla con Express.
+  consultas.js   SELECT, INSERT, UPDATE y DELETE.
+  vista.js       Arma el HTML con datos ya preparados. No consulta la base.
+
+Las direcciones del navegador no cambian al partir un módulo.
+
+El resto de funciones todavía está en rutas/ y vistas/. Al sacar otra
+parte, se copia el mismo patrón y se deja de usar el archivo viejo de esa
+función.
+
+servicios/        Mantenimiento diario y baja de turnos de la agenda.
+sql/              Script único crear_tablas.sql y scripts históricos.
+pruebas/          Contratos HTTP y MySQL sobre un esquema temporal.
+
+Errores
+-------
+comun/errores.js centraliza las respuestas 500: el navegador ve un aviso
+fijo y el detalle queda en la consola del programa.
+
+Filas propias
+-------------
+protegerRol bloquea pantallas de otro rol. Además, cada escritura comprueba
+la sesión: el entrenador solo toca sus turnos, rutinas y practicantes a
+cargo; el practicante solo sus pedidos; el chat de consulta del entrenador
+solo llega a un practicante suyo. El chat general une dos usuarios
+cualquiera, por decisión de diseño.
+
+Variables de entorno
+--------------------
+Están listadas en .env.example y en LEEME.txt. No se suben secretos al
+repositorio.
