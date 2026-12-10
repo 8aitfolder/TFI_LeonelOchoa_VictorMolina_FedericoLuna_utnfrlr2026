@@ -1,6 +1,6 @@
 Páginas del entrenador.
 
-menu.html abre el inicio con clases de hoy, pedidos y chat.
+menu.html abre el inicio con clases de hoy, pedidos y conversación.
 ejercicios.html guarda nombre y detalle de ejercicios propios.
 rutina.html crea la rutina y agrega ejercicios propios o de la lista común,
 con orden, series y repeticiones.
@@ -8,4 +8,4 @@ asignacion.html une una rutina con practicantes a cargo.
 agenda.html elige el día, marca horas, guarda cupo y tipo, o saca horas.
 solicitudes.html lista pedidos pendientes, bajas pedidas y clase aceptada.
 
-El chat del inicio es el canal de mensajes con practicantes y con el administrador.
+Conversación en el inicio es el canal único de mensajes (consulta y chat fusionados) con practicantes y con el administrador.

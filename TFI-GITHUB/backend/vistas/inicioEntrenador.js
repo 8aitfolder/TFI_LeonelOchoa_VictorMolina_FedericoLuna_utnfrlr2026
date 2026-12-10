@@ -87,7 +87,7 @@ async function paginaMenuEntrenador(req, res, aviso, chat) {
       '/entrenador/menu.html',
       '/entrenador/mensaje',
       '/entrenador/mensaje/borrar',
-      { sugeridos: aCargoChat }
+      { sugeridos: aCargoChat, sesion: req.session }
     );
     let filasDeben = '';
     for (const fila of deben) filasDeben += '<tr><td>' + texto(fila.nombre) + '</td></tr>';

@@ -56,10 +56,10 @@ A partir de la primera entrega y de las decisiones de diseño posteriores, el si
 | Alta unificada | Crea administrador, entrenador o practicante | Filas en `USUARIO` y, según el caso, `ENTRENADOR` o `PRACTICANTE` |
 | Caja — cobro | Fecha, concepto, monto, practicante y método de pago | `MOVIMIENTO` tipo cobro; actualiza `cuota_al_dia` si el cobro es positivo en el mes actual |
 | Caja — pago | Fecha, concepto, monto y método | `MOVIMIENTO` tipo pago, con método y sin practicante; no altera cuotas |
-| Resultado del mes | Selección de mes | Suma de cobros menos suma de pagos; muestra también el esperado de activos |
+| Resultado del mes | Selección de mes | Cobros, pagos, resultado y lo que falta recaudar (cuotas de quienes aún no pagaron); montos con `$` y colores |
 | Fichas | Estado de practicantes; agenda de un entrenador | Alta/baja de ficha; puede soltar horarios fijos; permite quitar horas de agenda |
-| Inicio | Tablero | Deudores, cifras del mes, clases de hoy y chat |
-| Chat | Mensajes con otra persona | Tabla `MENSAJE` |
+| Inicio | Tablero | Deudores, cifras del mes, clases de hoy y conversación |
+| Conversación | Canal único de mensajes (consulta y chat fusionados); pendientes con ícono de carta, listado de a cinco; al abrir se marca leído en la base | `MENSAJE` y `CONVERSACION_VISTA` (las filas viejas de `CONSULTA` pasan a este canal) |
 
 ### 3.3. Entrenador
 
@@ -70,7 +70,7 @@ A partir de la primera entrega y de las decisiones de diseño posteriores, el si
 | Asignación | Une una rutina con practicantes a cargo | `ASIGNACION` sin copiar la rutina |
 | Agenda | Día, horas, cupo, tipo libre o con entrenador | `TURNO`; permite sacar horas con confirmación |
 | Solicitudes | Aceptar, rechazar, gestionar bajas | `SOLICITUD` (`pendiente`, `aceptada`, `rechazada`, `baja_pedida`); el cupo cuenta aceptadas y bajas pedidas |
-| Inicio y chat | Clases de hoy, pedidos, conversación | Solo opera sobre turnos, rutinas y practicantes a su cargo |
+| Inicio y conversación | Clases de hoy, pedidos, conversación | Solo opera sobre turnos, rutinas y practicantes a su cargo |
 
 ### 3.4. Practicante
 
@@ -78,13 +78,13 @@ A partir de la primera entrega y de las decisiones de diseño posteriores, el si
 | --- | --- | --- |
 | Horarios | Ver grilla, pedir turno, pedir baja, recuperar hora el mismo día | `SOLICITUD`, `RECUPERACION`; exige ficha activa y cobro positivo del mes |
 | Rutina | Ver asignación y registro semanal | `ASIGNACION`, `RUTINA`, `REGISTRO` |
-| Inicio y chat | Cuota, horas, semana, rutina, mensajes | Comunicación con el entrenador u otras personas según el chat unificado |
+| Inicio y conversación | Cuota, horas, semana, rutina, mensajes | Comunicación con el entrenador u otras personas en el canal único de conversación |
 
 ### 3.5. Reglas diarias (sin pantalla propia)
 
 Con sesión, al abrir una pantalla de rol, una vez por día de calendario:
 
-1. Las filas de `CONSULTA` pasan a `MENSAJE` y se borran mensajes/consultas con más de siete días.
+1. Las filas de `CONSULTA` pasan a `MENSAJE` (conversación unificada) y se borran mensajes/consultas con más de siete días.
 2. Tras la última hora del día, se anotan ejercicios en `REGISTRO` y se retiran asignaciones vencidas.
 3. Los horarios fijos se sueltan (pasan a `rechazada`) si la ficha está inactiva o falta un cobro positivo del mes.
 
@@ -142,10 +142,11 @@ Ampliaciones vigentes en el script de instalación:
 | `RUTINA_EJERCICIO` | Orden, series y repeticiones |
 | `ASIGNACION` | Misma rutina, varios practicantes |
 | `SOLICITUD.estado` | Incluye `baja_pedida` |
-| `MENSAJE` | Chat entre dos usuarios |
+| `MENSAJE` | Conversación entre dos usuarios (canal único; sustituye la consulta aparte) |
+| `CONVERSACION_VISTA` | Hasta qué mensaje abrió cada persona (persiste al cerrar sesión) |
 | `RECUPERACION` | Cambio de hora el mismo día |
 | `REGISTRO` | Ejercicios anotados al cerrar el día |
-| `MOVIMIENTO.metodo_pago` | Método del cobro |
+| `MOVIMIENTO.metodo_pago` | Método del cobro y del pago |
 
 El instalador único es `TFI-GITHUB/backend/sql/crear_tablas.sql`. Se ejecuta en una **base nueva**. En una base ya cargada no se vuelve a ejecutar; existen scripts sueltos solo para migraciones históricas (ver `TFI-GITHUB/backend/sql/LEEME.txt`).
 
@@ -274,9 +275,10 @@ No utilizan la base de trabajo. La variable `ATLAS_QA_ORIGINAL` solo se usa si s
 1. **Separación por responsabilidades** en el servidor: arranque, sesión, módulos por función, consultas SQL y armado de HTML.
 2. **Misma aplicación web** para escritorio y pantalla chica (CSS adaptable; sin app nativa).
 3. **Integridad por rol**: el middleware bloquea carpetas ajenas; las escrituras comprueban pertenencia (turnos, rutinas, practicantes a cargo).
-4. **Caja coherente con el DER ampliado**: cobro con método y practicante; pago con método y sin practicante; resultado = cobros − pagos.
-5. **Instalación reproducible** con un script SQL final y variables de entorno, sin secretos en el texto público del repositorio.
-6. **Documentación operativa** en `LEEME.txt` por carpeta y arquitectura en `ARQUITECTURA.txt`.
+4. **Caja coherente con el DER ampliado**: cobro con método y practicante; pago con método y sin practicante; resultado = cobros − pagos; montos formateados y coloreados en el inicio y en la caja.
+5. **Conversación unificada** con lectura persistente (`CONVERSACION_VISTA`).
+6. **Instalación reproducible** con un script SQL final y variables de entorno, sin secretos en el texto público del repositorio.
+7. **Documentación operativa** en `LEEME.txt` por carpeta y arquitectura en `ARQUITECTURA.txt`.
 
 ---
 

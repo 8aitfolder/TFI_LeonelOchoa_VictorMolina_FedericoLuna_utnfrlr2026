@@ -165,6 +165,19 @@ CREATE TABLE MENSAJE (
   CONSTRAINT mensaje_par_distinto CHECK (id_usuario_a < id_usuario_b)
 );
 
+-- Hasta qué mensaje abrió cada persona en cada conversación (queda al cerrar sesión).
+CREATE TABLE CONVERSACION_VISTA (
+  id_usuario INT NOT NULL,
+  id_otro INT NOT NULL,
+  id_mensaje_visto INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id_usuario, id_otro),
+  CONSTRAINT fk_conv_vista_usuario
+    FOREIGN KEY (id_usuario) REFERENCES USUARIO (id_usuario),
+  CONSTRAINT fk_conv_vista_otro
+    FOREIGN KEY (id_otro) REFERENCES USUARIO (id_usuario),
+  CONSTRAINT conv_vista_distintos CHECK (id_usuario <> id_otro)
+);
+
 -- El horario fijo sigue en SOLICITUD.
 -- Esta fila anota un día: ese horario no se usa y se recupera otro más tarde, el mismo día.
 CREATE TABLE RECUPERACION (

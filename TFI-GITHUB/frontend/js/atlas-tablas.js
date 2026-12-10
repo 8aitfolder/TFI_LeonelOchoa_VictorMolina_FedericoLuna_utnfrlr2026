@@ -68,7 +68,7 @@ function enlaceChat(bloque, idUsuario) {
       html +=
         '<a href="' + enlaceChat(bloque, fila.id_usuario) + '">' +
         '<span>' + escaparTexto(fila.nombre) + '</span>' +
-        '<span class="iniciar-chat">Iniciar</span></a>';
+        '<span class="iniciar-chat">Abrir</span></a>';
     }
     html += '</nav>';
     caja.innerHTML = html;
@@ -115,14 +115,16 @@ function enlaceChat(bloque, idUsuario) {
   }
 })();
 
-// Si hay búsqueda o un chat abierto, baja hasta el chat.
+// Si hay búsqueda, un chat abierto o un mensaje recibido sin abrir, baja hasta el chat.
 (function () {
   var bloque = document.getElementById('chat');
   if (!bloque) return;
+  var lista = document.getElementById('lista-chats-iniciados');
   if (
     location.hash === '#chat' ||
     bloque.querySelector('.chat-abierto') ||
-    bloque.querySelector('.chats-iniciar')
+    bloque.querySelector('.chats-iniciar') ||
+    (lista && lista.getAttribute('data-hay-recibidos') === '1')
   ) {
     bloque.scrollIntoView({ block: 'start' });
   }
@@ -219,6 +221,7 @@ paginarLista({ idLista: 'lista-deben-entrenador', selector: ':scope > tr' });
 paginarLista({ idLista: 'lista-clases-hoy', selector: ':scope > tr' });
 paginarLista({ idLista: 'lista-horarios-hoy', selector: ':scope > tr' });
 paginarLista({ idLista: 'lista-horarios-semana', selector: ':scope > tr' });
+// Las pendientes vienen primero; se muestran de a 5 para no llenar la pantalla.
 paginarLista({ idLista: 'lista-chats-iniciados', selector: ':scope > .chat-item', porPagina: 5 });
 
 // Filtra una lista al escribir, muestra de a 10 y deja elegir la coincidencia.

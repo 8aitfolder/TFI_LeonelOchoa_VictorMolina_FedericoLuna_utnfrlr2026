@@ -6,7 +6,7 @@ const path = require('path');
 const { diaDeHoy } = require('../comun/fechas');
 const { tipoDeTurno } = require('../comun/horarios');
 const { texto } = require('../comun/html');
-const { montoEsperadoActivos, pesos } = require('../servicios/caja');
+const { montoPendienteCuota, pesos } = require('../servicios/caja');
 const { bloqueConversacion } = require('./chat');
 const { presentesHoy, tablaRecuperaciones } = require('./clases');
 
@@ -28,7 +28,11 @@ async function paginaMenuAdministrador(req, res, aviso, chat) {
     "WHERE fecha >= DATE_FORMAT(CURDATE(), '%Y-%m-01') " +
     "AND fecha < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)"
   );
-  const esperado = await montoEsperadoActivos();
+  const [limitesMes] = await base.query(
+    "SELECT DATE_FORMAT(CURDATE(), '%Y-%m-01') AS inicio, " +
+    "DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH) AS fin"
+  );
+  const pendiente = await montoPendienteCuota(limitesMes[0].inicio, limitesMes[0].fin);
   const [turnos] = await base.query(
     'SELECT t.id_turno, u.nombre AS entrenador, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo, t.cupo, ' +
     '(SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = t.id_turno AND s.estado IN (\'aceptada\', \'baja_pedida\')) AS aceptadas ' +
@@ -79,14 +83,14 @@ async function paginaMenuAdministrador(req, res, aviso, chat) {
     '/administrador/menu.html',
     '/administrador/mensaje',
     '/administrador/mensaje/borrar',
-    {}
+    { sesion: req.session }
   );
   const contenido =
     '<h1>Inicio</h1>' +
     '<div class="cifras">' +
-    '<div class="cifra"><strong>' + pesos(esperado) + '</strong><span>esperado</span></div>' +
-    '<div class="cifra"><strong>' + pesos(cobros) + '</strong><span>cobros</span></div>' +
-    '<div class="cifra"><strong>' + pesos(pagos) + '</strong><span>pagos</span></div>' +
+    '<div class="cifra cifra-pendiente"><strong>' + pesos(pendiente) + '</strong><span>falta recaudar</span></div>' +
+    '<div class="cifra cifra-cobro"><strong>' + pesos(cobros) + '</strong><span>cobros</span></div>' +
+    '<div class="cifra cifra-pago"><strong>' + pesos(pagos) + '</strong><span>pagos</span></div>' +
     '<div class="cifra"><strong>' + pesos(resultado) + '</strong><span>resultado</span></div>' +
     '<div class="cifra"><strong>' + deben.length + '</strong><span>deben la cuota</span></div>' +
     '<div class="cifra"><strong>' + pendientes[0].n + '</strong><span>pedidos pendientes</span></div>' +

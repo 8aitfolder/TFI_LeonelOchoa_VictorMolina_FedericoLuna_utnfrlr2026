@@ -5,6 +5,7 @@ const {
   insertarPago,
   listarPracticantes,
   montoEsperadoActivos,
+  montoPendienteCuota,
   totalesDelPeriodo
 } = require('./consultas');
 
@@ -26,26 +27,32 @@ function fechaValida(valor) {
   return fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia;
 }
 
-// Muestra el monto con dos decimales.
+// Muestra el monto con signo pesos, puntos de mil y coma decimal (sin cortar el $).
 function pesos(valor) {
-  return (Math.round(Number(valor) * 100) / 100).toFixed(2);
+  const n = Math.round(Number(valor) * 100) / 100;
+  const negativo = n < 0;
+  const fijo = Math.abs(n).toFixed(2);
+  const partes = fijo.split('.');
+  const entero = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (negativo ? '-$\u00a0' : '$\u00a0') + entero + ',' + partes[1];
 }
 
 function metodosDePago() {
   return METODOS.slice();
 }
 
-// Datos de la pantalla: practicantes, totales del mes y esperado.
+// Datos de la pantalla: practicantes, totales del mes y lo que falta recaudar.
 async function datosDeCaja(mesPedido, mesDeHoy, periodoMes) {
   const practicantes = await listarPracticantes();
   const pedido = mesPedido || mesDeHoy();
   const periodo = periodoMes(pedido);
   if (!periodo) {
-    return { practicantes, periodo: null, totales: null, esperado: null };
+    return { practicantes, periodo: null, totales: null, esperado: null, pendiente: null };
   }
   const totales = await totalesDelPeriodo(periodo.inicio, periodo.fin);
   const esperado = await montoEsperadoActivos();
-  return { practicantes, periodo, totales, esperado };
+  const pendiente = await montoPendienteCuota(periodo.inicio, periodo.fin);
+  return { practicantes, periodo, totales, esperado, pendiente };
 }
 
 // Valida el cuerpo y deja listo el alta. Sin tocar la base todavía.
@@ -93,6 +100,7 @@ module.exports = {
   guardarMovimiento,
   metodosDePago,
   montoEsperadoActivos,
+  montoPendienteCuota,
   montoValido,
   pesos,
   prepararMovimiento

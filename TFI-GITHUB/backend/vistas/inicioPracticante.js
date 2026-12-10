@@ -106,7 +106,8 @@ async function paginaMenuPracticante(req, res, aviso, chat) {
         sugeridos: [{
           id_usuario: persona[0].id_entrenador_usuario,
           nombre: persona[0].entrenador
-        }]
+        }],
+        sesion: req.session
       }
     );
     contenido =

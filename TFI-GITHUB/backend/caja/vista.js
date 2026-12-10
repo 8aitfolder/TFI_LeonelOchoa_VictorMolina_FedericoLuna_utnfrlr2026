@@ -6,7 +6,7 @@ const { texto } = require('../comun/html');
 const { pesos } = require('./servicio');
 
 // Llena practicantes, mes, totales y aviso. No consulta la base.
-function renderizarCaja({ practicantes, periodo, totales, esperado, aviso }) {
+function renderizarCaja({ practicantes, periodo, totales, esperado, pendiente, aviso }) {
   let opciones = '';
   for (const fila of practicantes) {
     opciones += '<option value="' + fila.id_practicante + '">' + texto(fila.nombre) + '</option>';
@@ -25,24 +25,36 @@ function renderizarCaja({ practicantes, periodo, totales, esperado, aviso }) {
   let cobros = '';
   let pagos = '';
   let resultado = '';
-  let esperadoTexto = '';
+  let pendienteTexto = '';
   if (!periodo) {
     textoAviso = textoAviso || 'El mes no es válido.';
   } else {
     cobros = pesos(totales.cobros);
     pagos = pesos(totales.pagos);
     resultado = pesos(totales.cobros - totales.pagos);
-    esperadoTexto = pesos(esperado);
+    pendienteTexto = pesos(pendiente != null ? pendiente : esperado);
     pagina = pagina.replace(
       '<input id="mes" name="mes" type="month" required>',
       '<input id="mes" name="mes" type="month" value="' + periodo.valor + '" required>'
     );
   }
 
-  pagina = pagina.replace('<span id="esperado"></span>', '<span id="esperado">' + texto(esperadoTexto) + '</span>');
-  pagina = pagina.replace('<span id="cobros"></span>', '<span id="cobros">' + texto(cobros) + '</span>');
-  pagina = pagina.replace('<span id="pagos"></span>', '<span id="pagos">' + texto(pagos) + '</span>');
-  pagina = pagina.replace('<span id="resultado"></span>', '<span id="resultado">' + texto(resultado) + '</span>');
+  pagina = pagina.replace(
+    '<span id="esperado"></span>',
+    '<span id="esperado" class="monto-pendiente">' + texto(pendienteTexto) + '</span>'
+  );
+  pagina = pagina.replace(
+    '<span id="cobros"></span>',
+    '<span id="cobros" class="monto-cobro">' + texto(cobros) + '</span>'
+  );
+  pagina = pagina.replace(
+    '<span id="pagos"></span>',
+    '<span id="pagos" class="monto-pago">' + texto(pagos) + '</span>'
+  );
+  pagina = pagina.replace(
+    '<span id="resultado"></span>',
+    '<span id="resultado">' + texto(resultado) + '</span>'
+  );
   return pagina.replace(
     '<p id="aviso"></p>',
     '<p id="aviso">' + texto(textoAviso) + '</p>'

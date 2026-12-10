@@ -559,13 +559,45 @@ th {
 
 #tablero .cifra strong {
   display: block;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   line-height: 1.2;
   color: var(--acento);
+  white-space: nowrap;
 }
 
 #tablero .cifra span {
   color: var(--suave);
+}
+
+#tablero .cifra.cifra-cobro strong {
+  color: #3dcc7a;
+}
+
+#tablero .cifra.cifra-pago strong {
+  color: #e85d5d;
+}
+
+#tablero .cifra.cifra-pendiente strong {
+  color: #e6c35c;
+}
+
+/* Montos del mes en la caja del administrador. */
+.pagina-caja #esperado.monto-pendiente,
+.pagina-caja .monto-pendiente {
+  color: #e6c35c;
+  font-weight: 600;
+}
+
+.pagina-caja #cobros.monto-cobro,
+.pagina-caja .monto-cobro {
+  color: #3dcc7a;
+  font-weight: 600;
+}
+
+.pagina-caja #pagos.monto-pago,
+.pagina-caja .monto-pago {
+  color: #e85d5d;
+  font-weight: 600;
 }
 
 /* Los chats iniciados van en lista. El elegido queda marcado. */
@@ -597,9 +629,64 @@ th {
   box-sizing: border-box;
 }
 
+#tablero .chats.chats-lista .chat-linea {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+#tablero .chats.chats-lista .chat-nombre {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  font-weight: 600;
+}
+
+#tablero .chats.chats-lista .chat-aviso,
+#tablero .chats.chats-lista .chat-aviso-vacio {
+  flex: 0 0 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
+}
+
+#tablero .chats.chats-lista .chat-aviso {
+  color: #f0c14a;
+}
+
+#tablero .chats.chats-lista .chat-ico-nuevo {
+  display: block;
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+#tablero .chats.chats-lista .chat-vista {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+#tablero .chats.chats-lista a.chat-pendiente {
+  border-color: #f0c14a;
+  border-width: 2px;
+  background: rgba(240, 193, 74, 0.08);
+}
+
 #tablero .chats a[aria-current="page"] {
   border-color: var(--acento);
   background: var(--acento);
+  color: #ffffff;
+}
+
+#tablero .chats a[aria-current="page"] .chat-vista,
+#tablero .chats a[aria-current="page"] .chat-aviso {
   color: #ffffff;
 }
 
@@ -674,6 +761,15 @@ th {
   border: 1px solid var(--borde);
   border-radius: 16px;
   background: var(--panel);
+}
+
+#tablero .mensaje.mensaje-propio {
+  margin-left: 1.5rem;
+  background: var(--panel-3);
+}
+
+#tablero .mensaje.mensaje-ajeno {
+  margin-right: 1.5rem;
 }
 
 #tablero .mensaje.respuesta {

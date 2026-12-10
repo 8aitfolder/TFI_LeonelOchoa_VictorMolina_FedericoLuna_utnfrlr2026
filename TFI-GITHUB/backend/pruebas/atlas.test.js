@@ -54,6 +54,37 @@ async function sesiones(ctx) {
     await quien.sesion.redirige(ruta, undefined, '/', 302);
   }
   assert.deepEqual(await ctx.sql('SELECT id_mensaje FROM MENSAJE WHERE texto=?', ['Sin permiso']), []);
+  const adminOtraVez = await ingresar(ctx, {
+    correo: admin.correo,
+    clave: 'atlas2026',
+    rol: 'administrador'
+  });
+  const practicanteOtraVez = await ingresar(ctx, p);
+  await adminOtraVez.redirige(
+    '/administrador/mensaje',
+    { texto: 'Aviso al practicante', id_usuario: p.id_usuario },
+    '/administrador/menu.html?aviso=enviado&chat=' + p.id_usuario + '#chat',
+    303
+  );
+  const recibidos = await practicanteOtraVez.html('/practicante/menu.html');
+  assert.match(recibidos, /chat-pendiente/);
+  assert.match(recibidos, /chat-ico-nuevo/);
+  assert.match(recibidos, /aria-label="Mensaje sin responder"/);
+  assert.match(recibidos, /Aviso al practicante/);
+  const orden = recibidos.match(/id="lista-chats-iniciados"[\s\S]*?<\/nav>/)[0];
+  assert.match(orden, /^[\s\S]*?class="chat-item chat-pendiente/, 'Los no respondidos van al frente de la lista');
+  const abierto = await practicanteOtraVez.html('/practicante/menu.html?chat=' + admin.id_usuario);
+  assert.match(abierto, /mensaje-ajeno/);
+  assert.doesNotMatch(abierto, /chat-pendiente/);
+  assert.doesNotMatch(abierto, /chat-ico-nuevo/);
+  const yaVisto = await practicanteOtraVez.html('/practicante/menu.html');
+  assert.doesNotMatch(yaVisto, /chat-pendiente/);
+  assert.doesNotMatch(yaVisto, /chat-ico-nuevo/);
+  await practicanteOtraVez.redirige('/salir', undefined, '/', 302);
+  const trasReingreso = await ingresar(ctx, p);
+  const menuTrasSalir = await trasReingreso.html('/practicante/menu.html');
+  assert.doesNotMatch(menuTrasSalir, /chat-pendiente/);
+  assert.doesNotMatch(menuTrasSalir, /chat-ico-nuevo/);
   await sinSesion.redirige('/ingreso', { usuario: e.nombre, contrasena: clave }, '/entrenador/menu.html', 302);
   await ctx.sql('UPDATE USUARIO SET nombre=? WHERE id_usuario=?', [e.nombre, p.id_usuario]);
   const ambiguo = ctx.cliente();
@@ -125,8 +156,13 @@ async function caja(ctx) {
   ]);
   assert.equal(await cuota(), 1);
   const pagina = await a.html('/administrador/caja.html?mes=' + fecha.slice(0, 7));
-  for (const [id, importe] of Object.entries({ esperado: '128.30', cobros: '128.30', pagos: '19.05', resultado: '109.25' })) {
-    assert.ok(pagina.includes(`<span id="${id}">${importe}</span>`), `${id} del mes`);
+  for (const [id, importe] of Object.entries({
+    esperado: '$\u00a00,00',
+    cobros: '$\u00a0128,30',
+    pagos: '$\u00a019,05',
+    resultado: '$\u00a0109,25'
+  })) {
+    assert.ok(pagina.includes(`id="${id}"`) && pagina.includes(importe), `${id} del mes`);
   }
   assert.match(await a.html('/administrador/fichas.html'), /Alumno caja<\/p><p class="ficha-dato">activo · Cuota sí/);
 }

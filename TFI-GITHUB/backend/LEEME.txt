@@ -63,12 +63,12 @@ El ingreso acepta nombre o correo, más la contraseña. La sesión guarda
 id_usuario, rol y nombre. Salir cierra la sesión.
 
 Administrador: altas, caja (cobro y pago con método; pago sin practicante), fichas,
-inicio con esperado, cobros, pagos y resultado del mes.
+inicio con falta recaudar, cobros, pagos y resultado del mes (montos con $).
 
 Entrenador: ejercicios propios, rutinas (también con la lista común),
-asignación, agenda, solicitudes y chat.
+asignación, agenda, solicitudes y conversación.
 
-Practicante: horarios, baja, recuperación del día, rutina asignada y chat.
+Practicante: horarios, baja, recuperación del día, rutina asignada y conversación.
 
 Las reglas diarias (pase de consultas, cierre de rutinas y soltado de horarios)
 corren una vez por día de calendario al abrir una pantalla de rol con sesión.

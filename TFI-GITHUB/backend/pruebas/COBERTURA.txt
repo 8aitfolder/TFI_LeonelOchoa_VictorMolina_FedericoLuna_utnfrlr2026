@@ -58,8 +58,11 @@ GET /practicante/menu.html — Practicante. PRACTICANTE, ENTRENADOR, USUARIO,
   Sin ficha, muestra aviso en lugar de los datos.
 En los tres menús: buscar filtra por nombre excluyendo a la propia sesión;
   chat abre el par con otro usuario existente; el entrenador también admite con.
-  La lista combina chats iniciados y sugeridos sin repetir, ordenada por nombre;
-  los mensajes son solo del par y van por fecha e id, con autor y texto escapado.
+  La lista combina conversaciones con mensajes y sugeridos sin repetir; primero
+  las pendientes (último mensaje de la otra persona aún no abierto), con ícono
+  de carta a la derecha del nombre. Al abrir el hilo se guarda en
+  CONVERSACION_VISTA y el ícono se quita aunque se cierre la sesión; vuelve con
+  un mensaje nuevo. Vale para los tres roles.
 
 Altas | Administrador
 ---------------------
@@ -212,7 +215,7 @@ GET /practicante/rutina.html — PRACTICANTE, ASIGNACION, RUTINA, RUTINA_EJERCIC
   la plantilla «No hay una rutina asignada.» antes de cargar el registro; el
   inicio del practicante sí muestra el registro aun sin asignaciones.
 
-Chat y direcciones de consulta heredadas
+Conversación (canal único) y direcciones viejas de consulta
 ---------------------------------------
 GET /conversacion/buscar — Cualquier sesión con id_usuario; USUARIO. Sin ella,
   401 JSON {"personas":[]}, no 302. Con q vacío, 200 con lista vacía. Con texto

@@ -35,6 +35,22 @@ async function montoEsperadoActivos() {
   return Number(filas[0].esperado);
 }
 
+// Suma la última cuota de quienes aún no tienen cobro en el período [inicio, fin).
+async function montoPendienteCuota(inicio, fin) {
+  const [filas] = await base.query(
+    'SELECT COALESCE(SUM((' +
+    'SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
+    'AND m.tipo = \'cobro\' AND m.monto > 0 ORDER BY m.fecha DESC, m.id_movimiento DESC LIMIT 1' +
+    ')), 0) AS pendiente FROM PRACTICANTE p WHERE p.estado = \'activo\' ' +
+    'AND NOT EXISTS (' +
+    'SELECT 1 FROM MOVIMIENTO c WHERE c.id_practicante = p.id_practicante ' +
+    'AND c.tipo = \'cobro\' AND c.monto > 0 AND c.fecha >= ? AND c.fecha < ?' +
+    ')',
+    [inicio, fin]
+  );
+  return Number(filas[0].pendiente);
+}
+
 // True si ese practicante existe.
 async function existePracticante(idPracticante) {
   const [filas] = await base.query(
@@ -85,5 +101,6 @@ module.exports = {
   insertarPago,
   listarPracticantes,
   montoEsperadoActivos,
+  montoPendienteCuota,
   totalesDelPeriodo
 };

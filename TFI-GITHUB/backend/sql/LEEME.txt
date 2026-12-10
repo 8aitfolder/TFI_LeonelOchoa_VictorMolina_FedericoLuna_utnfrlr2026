@@ -19,6 +19,7 @@ solicitud_baja.sql          estado baja_pedida en SOLICITUD
 recuperacion_dia.sql        tabla RECUPERACION
 registro_semana.sql         tabla REGISTRO
 metodo_pago_cobro.sql       metodo_pago en el cobro
+conversacion_vista.sql      hasta qué mensaje abrió cada persona (queda al salir)
 
 mensajes_entre_usuarios.sql no entra en crear_tablas.sql: solo sirve para una
 base que ya tenía la tabla MENSAJE vieja de administrador y entrenador.
