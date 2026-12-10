@@ -7,7 +7,7 @@ Grupo 5 · Cierre previsto: 18 de diciembre de 2026
 | Campo | Dato |
 | --- | --- |
 | Equipo | Leonel Máximo Ochoa, Victor Benjamin Molina, Federico Gabriel Luna |
-| Cliente (situación de trabajo) | Gimnasio de levantamiento libre (ficticio) |
+| Cliente (situación de trabajo) | Gimnasio de levantamiento libre |
 | Tipo de producto | Aplicación web de una sola pieza |
 | Código en este repositorio | Carpeta `TFI-GITHUB/` |
 | Documentación de cátedra | Carpeta `documentos/` (no versionada en el remoto del equipo) |
@@ -20,7 +20,7 @@ Atlas es una aplicación web que organiza el trabajo diario de un gimnasio de le
 
 El gimnasio del trabajo es ficticio. La situación, el problema, los objetivos, las tecnologías de referencia, el diagrama de Gantt y el DER de partida constan en la primera entrega técnica del grupo. Este repositorio concentra el **código ejecutable** y la documentación operativa necesaria para instalar, comprender y evaluar el programa.
 
-La redacción de este documento sigue los criterios de precisión, claridad, concisión y objetividad de las guías de informe técnico de la cátedra (voz impersonal; sin datos sensibles en texto plano).
+La redacción de este documento sigue los criterios de precisión, claridad, concisión y objetividad de las guías de informe técnico de la cátedra.
 
 ---
 
@@ -30,14 +30,12 @@ A partir de la primera entrega y de las decisiones de diseño posteriores, el si
 
 1. Permitir el ingreso diferenciado por rol y el control de sesión.
 2. Registrar administradores, entrenadores y practicantes, con asignación de entrenador a cargo y estado de ficha.
-3. Registrar cobros (cuota) y pagos (egresos), y mostrar el resultado del mes calendario.
+3. Registrar cobros (cuota) y mostrar el resultado del mes calendario.
 4. Administrar fichas de practicantes y la agenda visible de entrenadores.
 5. Permitir al entrenador definir ejercicios, armar rutinas, asignarlas y gestionar turnos y solicitudes.
 6. Permitir al practicante pedir horarios, consultar su rutina y comunicarse con su entorno.
 7. Mantener un canal de mensajes entre usuarios, con vigencia acotada.
 8. Dejar el programa instalable, documentado y verificable mediante pruebas repetibles.
-
-Lo que aún no esté cerrado en el informe final de la cátedra no se presenta aquí como objetivo ya alcanzado en documentación académica; este README describe el **estado del software** en el repositorio.
 
 ---
 
