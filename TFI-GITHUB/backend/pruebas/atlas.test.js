@@ -112,11 +112,16 @@ async function caja(ctx) {
   assert.equal(await cuota(), 0, 'Un cobro anterior no paga este mes');
   await guardar('caja', cobro, 'guardado#cobro');
   assert.equal(await cuota(), 1);
-  await guardar('pago', { ...cobro, monto: '19.05', concepto: 'Arreglo de banco' }, 'guardado#pago');
+  await guardar('pago', {
+    fecha, monto: '19.05', concepto: 'Arreglo de banco', metodo_pago: 'otro'
+  }, 'metodo#pago');
+  await guardar('pago', {
+    fecha, monto: '19.05', concepto: 'Arreglo de banco', metodo_pago: 'efectivo'
+  }, 'guardado#pago');
   assert.deepEqual(await sql(`SELECT id_usuario,id_practicante,concepto,monto,metodo_pago,tipo FROM MOVIMIENTO
     WHERE fecha=? ORDER BY id_movimiento`, [fecha]), [
     { id_usuario: admin.id_usuario, id_practicante: p.id, concepto: 'Cuota caja', monto: '128.30', metodo_pago: 'debito', tipo: 'cobro' },
-    { id_usuario: admin.id_usuario, id_practicante: null, concepto: 'Arreglo de banco', monto: '19.05', metodo_pago: null, tipo: 'pago' }
+    { id_usuario: admin.id_usuario, id_practicante: null, concepto: 'Arreglo de banco', monto: '19.05', metodo_pago: 'efectivo', tipo: 'pago' }
   ]);
   assert.equal(await cuota(), 1);
   const pagina = await a.html('/administrador/caja.html?mes=' + fecha.slice(0, 7));

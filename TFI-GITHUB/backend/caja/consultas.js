@@ -44,11 +44,11 @@ async function existePracticante(idPracticante) {
   return filas.length > 0;
 }
 
-// Guarda un pago: sin practicante, sin método y sin tocar la cuota.
-async function insertarPago({ idUsuario, fecha, concepto, monto }) {
+// Guarda un pago: sin practicante, con método y sin tocar la cuota.
+async function insertarPago({ idUsuario, fecha, concepto, monto, metodo }) {
   await base.query(
-    'INSERT INTO MOVIMIENTO (id_usuario, id_practicante, fecha, concepto, monto, metodo_pago, tipo) VALUES (?, NULL, ?, ?, ?, NULL, ?)',
-    [idUsuario, fecha, concepto, monto, 'pago']
+    'INSERT INTO MOVIMIENTO (id_usuario, id_practicante, fecha, concepto, monto, metodo_pago, tipo) VALUES (?, NULL, ?, ?, ?, ?, ?)',
+    [idUsuario, fecha, concepto, monto, metodo, 'pago']
   );
 }
 

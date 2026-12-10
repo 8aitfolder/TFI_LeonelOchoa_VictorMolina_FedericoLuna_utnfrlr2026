@@ -98,8 +98,9 @@ POST /administrador/cobro — Fuerza cobro. Practicante existente y método efec
   transferencia, debito, credito o mercado pago. Inserta MOVIMIENTO y recalcula
   PRACTICANTE.cuota_al_dia en una transacción. Solo un cobro positivo del mes
   actual cuenta para la cuota; un cobro de otro mes no la pone al día por sí solo.
-POST /administrador/pago — Fuerza pago. Inserta MOVIMIENTO con practicante y
-  método NULL aunque se envíen; no actualiza la cuota de ningún practicante.
+POST /administrador/pago — Fuerza pago. Exige método (efectivo, transferencia,
+  debito, credito o mercado pago). Inserta MOVIMIENTO sin practicante y con
+  método; no actualiza la cuota de ningún practicante.
 
 Fichas | Administrador
 ----------------------

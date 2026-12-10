@@ -1,8 +1,8 @@
 Páginas del administrador.
 
 alta.html da de alta administrador, entrenador o practicante eligiendo el tipo.
-caja.html registra cobros (con método de pago) y pagos (sin practicante ni método),
-y muestra esperado, cobros, pagos y resultado del mes.
+caja.html registra cobros (con practicante y método) y pagos (con método, sin
+practicante), y muestra esperado, cobros, pagos y resultado del mes.
 fichas.html cubre estado de practicantes y agenda de entrenadores.
 menu.html es el inicio: cuota, caja del mes, clases de hoy y chat.
 

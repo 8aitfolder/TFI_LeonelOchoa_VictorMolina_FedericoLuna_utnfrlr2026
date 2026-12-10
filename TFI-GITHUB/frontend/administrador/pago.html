@@ -28,7 +28,7 @@
   <main>
     <h1>Pago</h1>
 
-    <!-- Guarda un pago sin practicante. El detalle queda en el concepto. -->
+    <!-- Guarda un pago sin practicante, con método. El detalle queda en el concepto. -->
     <form method="post" action="/administrador/pago">
       <p>
         <label for="fecha">Fecha</label>
@@ -37,6 +37,17 @@
       <p>
         <label for="concepto">Concepto</label>
         <input id="concepto" name="concepto" type="text" maxlength="160" required>
+      </p>
+      <p>
+        <label for="metodo_pago">Método</label>
+        <select id="metodo_pago" name="metodo_pago" required>
+          <option value="">Elegir método</option>
+          <option value="efectivo">efectivo</option>
+          <option value="transferencia">transferencia</option>
+          <option value="debito">débito</option>
+          <option value="credito">crédito</option>
+          <option value="mercado pago">Mercado Pago</option>
+        </select>
       </p>
       <p>
         <label for="monto">Monto</label>

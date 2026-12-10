@@ -55,7 +55,7 @@ A partir de la primera entrega y de las decisiones de diseño posteriores, el si
 | --- | --- | --- |
 | Alta unificada | Crea administrador, entrenador o practicante | Filas en `USUARIO` y, según el caso, `ENTRENADOR` o `PRACTICANTE` |
 | Caja — cobro | Fecha, concepto, monto, practicante y método de pago | `MOVIMIENTO` tipo cobro; actualiza `cuota_al_dia` si el cobro es positivo en el mes actual |
-| Caja — pago | Fecha, concepto y monto | `MOVIMIENTO` tipo pago, sin practicante ni método; no altera cuotas |
+| Caja — pago | Fecha, concepto, monto y método | `MOVIMIENTO` tipo pago, con método y sin practicante; no altera cuotas |
 | Resultado del mes | Selección de mes | Suma de cobros menos suma de pagos; muestra también el esperado de activos |
 | Fichas | Estado de practicantes; agenda de un entrenador | Alta/baja de ficha; puede soltar horarios fijos; permite quitar horas de agenda |
 | Inicio | Tablero | Deudores, cifras del mes, clases de hoy y chat |
@@ -274,7 +274,7 @@ No utilizan la base de trabajo. La variable `ATLAS_QA_ORIGINAL` solo se usa si s
 1. **Separación por responsabilidades** en el servidor: arranque, sesión, módulos por función, consultas SQL y armado de HTML.
 2. **Misma aplicación web** para escritorio y pantalla chica (CSS adaptable; sin app nativa).
 3. **Integridad por rol**: el middleware bloquea carpetas ajenas; las escrituras comprueban pertenencia (turnos, rutinas, practicantes a cargo).
-4. **Caja coherente con el DER ampliado**: cobro con método y practicante; pago sin practicante; resultado = cobros − pagos.
+4. **Caja coherente con el DER ampliado**: cobro con método y practicante; pago con método y sin practicante; resultado = cobros − pagos.
 5. **Instalación reproducible** con un script SQL final y variables de entorno, sin secretos en el texto público del repositorio.
 6. **Documentación operativa** en `LEEME.txt` por carpeta y arquitectura en `ARQUITECTURA.txt`.
 

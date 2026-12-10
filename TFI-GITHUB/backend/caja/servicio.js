@@ -58,17 +58,18 @@ function prepararMovimiento(idUsuario, cuerpo) {
   if (concepto === '' || concepto.length > 160) return { aviso: 'concepto', tipo };
   if (!montoValido(monto)) return { aviso: 'monto', tipo };
 
+  const metodo = String(cuerpo.metodo_pago || '');
+  if (!METODOS.includes(metodo)) return { aviso: 'metodo', tipo };
+
   if (tipo === 'pago') {
     return {
       tipo,
-      movimiento: { idUsuario, fecha, concepto, monto }
+      movimiento: { idUsuario, fecha, concepto, monto, metodo }
     };
   }
 
-  const metodo = String(cuerpo.metodo_pago || '');
   const idPracticante = Number(cuerpo.id_practicante);
   if (!Number.isInteger(idPracticante) || idPracticante <= 0) return { aviso: 'practicante', tipo };
-  if (!METODOS.includes(metodo)) return { aviso: 'metodo', tipo };
   return {
     tipo,
     movimiento: { idUsuario, idPracticante, fecha, concepto, monto, metodo }

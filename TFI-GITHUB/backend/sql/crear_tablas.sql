@@ -201,7 +201,7 @@ CREATE TABLE REGISTRO (
 );
 
 -- Cobro o pago. Lo registra un usuario administrador.
--- El cobro exige practicante y método de pago. El pago puede quedar sin practicante y el detalle va en el concepto.
+-- Cobro y pago exigen método de pago. El cobro exige practicante. El pago queda sin practicante y el detalle va en el concepto.
 CREATE TABLE MOVIMIENTO (
   id_movimiento INT NOT NULL AUTO_INCREMENT,
   id_usuario INT NOT NULL,

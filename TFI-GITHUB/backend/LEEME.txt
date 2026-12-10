@@ -62,7 +62,7 @@ Comportamiento (resumen)
 El ingreso acepta nombre o correo, más la contraseña. La sesión guarda
 id_usuario, rol y nombre. Salir cierra la sesión.
 
-Administrador: altas, caja (cobro con método y pago sin practicante), fichas,
+Administrador: altas, caja (cobro y pago con método; pago sin practicante), fichas,
 inicio con esperado, cobros, pagos y resultado del mes.
 
 Entrenador: ejercicios propios, rutinas (también con la lista común),
