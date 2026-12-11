@@ -12,7 +12,7 @@ Capas
 server.js     Abre el puerto 3000.
 app.js        Monta sesión, control de rol, módulos y archivos estáticos.
 
-config/       Conexión a MySQL y ruta al frontend.
+config/       Entorno, conexión a MySQL, claves de ingreso, perfiles de Leonel y ruta al frontend.
 comun/        Utilidades transversales: fechas, HTML, errores HTTP, horas,
               entrenador de la sesión.
 middleware/   Quién puede entrar a cada carpeta de rol, reglas del día y

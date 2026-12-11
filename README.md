@@ -34,7 +34,7 @@ Cada persona entra con nombre o correo y contraseña. La sesión abre solo el me
 
 - Pedido de turnos, baja y recuperación de hora el mismo día (con ficha activa y cuota del mes). Si hay lugar, el turno queda aceptado
 - Consulta de rutina asignada, marcas de series y repeticiones del día, y registro semanal
-- Inicio y conversación con su entorno
+- Inicio y conversación con su entorno. Si falta la cuota del mes, el inicio muestra un aviso para pagarla y poder solicitar prácticas; se cierra con Cerrar o a los 10 segundos
 
 ### Reglas automáticas (una vez por día de calendario, al abrir una pantalla con sesión)
 
@@ -87,8 +87,17 @@ Abrir `http://localhost:3000` (la raíz muestra el ingreso).
 | `MYSQL_PASSWORD` | Contraseña | vacía |
 | `ATLAS_DB_NAME` | Nombre de la base | `atlas` |
 | `ATLAS_SESSION_SECRET` | Secreto de sesión | valor local de desarrollo |
+| `ATLAS_ADMIN_CORREO` y `ATLAS_ADMIN_CLAVE` | Correo y clave del administrador | sin cambio si faltan |
+| `ATLAS_ADMIN2_CORREO` y `ATLAS_ADMIN2_CLAVE` | Segundo administrador | sin cambio si faltan |
+| `ATLAS_ENTRENADOR_CORREO` y `ATLAS_ENTRENADOR_CLAVE` | Primer entrenador | sin cambio si faltan |
+| `ATLAS_ENTRENADOR2_CORREO` y `ATLAS_ENTRENADOR2_CLAVE` | Segundo entrenador | sin cambio si faltan |
+| `ATLAS_PRACTICANTE_CORREO` y `ATLAS_PRACTICANTE_CLAVE` | Primer practicante | sin cambio si faltan |
+| `ATLAS_PRACTICANTE2_CORREO` y `ATLAS_PRACTICANTE2_CLAVE` | Segundo practicante | sin cambio si faltan |
+| `ATLAS_LIBRE_CORREO` y `ATLAS_LIBRE_CLAVE` | Practicante de entrenamiento libre | sin cambio si faltan |
+| `ATLAS_DEMO_PASSWORD` | Clave de las cuentas de prueba si una clave propia está vacía | la del administrador inicial |
+| `ATLAS_LEONEL_CLAVE` | Clave de leonel_admin, leonel_entrenador y leonel_practicante | no se crean si falta |
 
-Plantilla: `TFI-GITHUB/backend/.env.example`. El archivo `.env` real no se publica.
+Plantilla: `TFI-GITHUB/backend/.env.example`. El archivo `.env` real no se publica. Al arrancar, `server.js` lee ese archivo, aplica las claves de esas cuentas y deja creados leonel_admin, leonel_entrenador y leonel_practicante.
 
 Ejemplo en Windows PowerShell:
 
@@ -104,7 +113,7 @@ npm start
 node cargar-datos-demo.js
 ```
 
-Carga volumen de prueba. No reemplaza al administrador inicial. Las claves de esas cuentas están en el propio script.
+Deja dos administradores, dos entrenadores, dos practicantes con entrenador y un practicante de entrenamiento libre, con turnos de la semana, rutinas, pagos y conversaciones de prueba. Las claves quedan en las variables de entorno.
 
 ### 5. Pruebas (opcional)
 

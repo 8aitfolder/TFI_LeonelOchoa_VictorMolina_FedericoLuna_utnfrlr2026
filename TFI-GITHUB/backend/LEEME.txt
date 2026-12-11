@@ -23,6 +23,10 @@ config/base.js lee:
     ATLAS_DB_NAME
 
 La sesión usa ATLAS_SESSION_SECRET.
+Los correos y las claves de las cuentas de prueba también salen del entorno:
+ATLAS_ADMIN_CORREO, ATLAS_ADMIN_CLAVE y el resto de pares de .env.example.
+ATLAS_LEONEL_CLAVE deja creados leonel_admin, leonel_entrenador y leonel_practicante.
+server.js lee .env si ese archivo está en esta carpeta.
 No hace falta pegar contraseñas en estos textos: se definen en el entorno
 antes de npm start. Ejemplo en PowerShell:
 
@@ -44,7 +48,7 @@ Carpetas
 --------
 server.js       arranca el puerto
 app.js          monta sesión, control de rol, rutas y archivos estáticos
-config/         pool de MySQL y ruta al frontend
+config/         entorno, pool de MySQL, claves de ingreso, perfiles de Leonel y ruta al frontend
 comun/          fechas, texto HTML, errores HTTP, entrenador, horas e iconos
 middleware/     acceso por rol, reglas del día y encabezado con el nombre
 ejercicios/     módulo: rutas, servicio, consultas y vista
@@ -74,5 +78,4 @@ Las reglas diarias (pase de consultas, cierre de rutinas y soltado de horarios)
 corren una vez por día de calendario al abrir una pantalla de rol con sesión.
 
 Datos de demostración (opcional): node cargar-datos-demo.js.
-No reemplaza al administrador inicial. La clave de las cuentas de prueba está
-en ese script.
+Deja las cuentas de prueba, con las claves del entorno. Borra el resto de las personas y las conversaciones anteriores.

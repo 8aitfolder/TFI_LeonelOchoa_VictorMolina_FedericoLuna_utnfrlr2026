@@ -130,8 +130,23 @@ async function paginaMenuPracticante(req, res, aviso, chat) {
       await semanaEntrenada(persona[0].id_practicante) +
       conversacion;
   }
-  const pagina = fs.readFileSync(path.join(paginas, 'practicante', 'menu.html'), 'utf8');
-  res.send(pagina.replace('<main id="tablero"></main>', '<main id="tablero">' + contenido + '</main>'));
+  let pagina = fs.readFileSync(path.join(paginas, 'practicante', 'menu.html'), 'utf8');
+  pagina = pagina.replace('<main id="tablero"></main>', '<main id="tablero">' + contenido + '</main>');
+  // Si falta la cuota del mes, el inicio avisa que hay que pagarla para pedir prácticas.
+  if (persona.length > 0 && !Number(persona[0].cuota_al_dia)) {
+    pagina = pagina.replace(
+      '</body>',
+      '<div id="aviso-cuota" class="aviso-cuota" role="dialog" aria-modal="true" aria-labelledby="aviso-cuota-texto">' +
+        '<div class="aviso-cuota-caja">' +
+          '<p id="aviso-cuota-texto">Debe pagar la cuota adeudada para poder solicitar prácticas.</p>' +
+          '<button type="button" class="aviso-cuota-cerrar">Cerrar</button>' +
+        '</div>' +
+      '</div>' +
+      '<script src="/js/atlas-cuota.js?v=cuota"></script>' +
+      '</body>'
+    );
+  }
+  res.send(pagina);
 }
 
 module.exports = { paginaMenuPracticante };

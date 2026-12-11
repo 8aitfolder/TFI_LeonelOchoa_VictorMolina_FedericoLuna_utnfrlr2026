@@ -31,17 +31,19 @@ Variables de entorno (MySQL y sesión)
     MYSQL_PASSWORD
     ATLAS_DB_NAME
     ATLAS_SESSION_SECRET
+    ATLAS_ADMIN_CORREO, ATLAS_ADMIN_CLAVE y los demás pares de cuentas de .env.example
+    ATLAS_LEONEL_CLAVE
 
 Si no se definen, el programa usa localhost, el usuario root, contraseña vacía,
 la base atlas y un secreto local de desarrollo. En otra máquina, definir al menos
-MYSQL_USER y MYSQL_PASSWORD según esa instalación.
+MYSQL_USER y MYSQL_PASSWORD según esa instalación. server.js lee backend/.env
+si ese archivo está presente.
 
 El primer administrador lo inserta crear_tablas.sql. Correo y contraseña iniciales:
 ver ese archivo.
 
 Datos de demostración (opcional): desde backend/, node cargar-datos-demo.js.
-No reemplaza al administrador inicial. La clave de esas cuentas de prueba está
-indicada en el propio script.
+Deja las cuentas de prueba. Las claves salen de las variables de entorno.
 
 Pruebas: npm test (desde backend/). Crean y borran un esquema temporal.
 
