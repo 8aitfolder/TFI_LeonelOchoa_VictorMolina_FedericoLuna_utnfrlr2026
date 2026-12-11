@@ -5,6 +5,7 @@ const paginas = require('../config/paginas');
 const path = require('path');
 const { entrenadorDeSesion } = require('../comun/entrenador');
 const { texto } = require('../comun/html');
+const { ACEPTACION_MANUAL } = require('../comun/aceptacion');
 
 // Arma las acciones con confirmación de un pedido de este entrenador.
 function accionesSolicitud(fila, confirmar, accion, botones) {
@@ -45,10 +46,12 @@ async function paginaSolicitudes(req, res, aviso) {
   );
   let filas = '';
   for (const fila of pedidos) {
-    const acciones = accionesSolicitud(fila, confirmar, accion, [
-      { accion: 'aceptar', etiqueta: 'Aceptar', pregunta: '¿Aceptás este pedido?', ruta: '/entrenador/solicitudes/aceptar' },
-      { accion: 'rechazar', etiqueta: 'Rechazar', pregunta: '¿Rechazás este pedido?', ruta: '/entrenador/solicitudes/rechazar' }
-    ]);
+    const acciones = ACEPTACION_MANUAL
+      ? accionesSolicitud(fila, confirmar, accion, [
+        { accion: 'aceptar', etiqueta: 'Aceptar', pregunta: '¿Aceptás este pedido?', ruta: '/entrenador/solicitudes/aceptar' },
+        { accion: 'rechazar', etiqueta: 'Rechazar', pregunta: '¿Rechazás este pedido?', ruta: '/entrenador/solicitudes/rechazar' }
+      ])
+      : '';
     filas +=
       '<tr>' +
       '<td>' + texto(fila.nombre) + '</td>' +

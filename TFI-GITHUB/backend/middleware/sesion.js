@@ -3,6 +3,7 @@ const fs = require('fs');
 const { texto } = require('../comun/html');
 const { noSePudoLeer } = require('../comun/errores');
 const { aplicarReglasDelDia } = require('../servicios/mantenimiento');
+const { asegurarEsquema } = require('../comun/esquema');
 
 // Sin sesión, una pantalla de rol vuelve al ingreso.
 // Con otro rol, vuelve al menú de quien entró.
@@ -42,6 +43,7 @@ async function aplicarMantenimiento(req, res, next) {
     return;
   }
   try {
+    await asegurarEsquema();
     await aplicarReglasDelDia();
     next();
   } catch (error) {

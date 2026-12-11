@@ -16,10 +16,14 @@ function htmlSemanaEntrenada(filas) {
       if (clave !== '') html += '</tbody></table>';
       clave = titulo;
       html += '<h3>' + texto(titulo) + '</h3>' +
-        '<table><thead><tr><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>';
+        '<table class="rutina-practica"><thead><tr><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>';
     }
-    html += '<tr><td>' + fila.orden + '</td><td>' + iconoEjercicio(fila.ejercicio) + texto(fila.ejercicio) + '</td>' +
-      '<td>' + fila.series + '</td><td>' + fila.repeticiones + '</td></tr>';
+    html += '<tr>' +
+      '<td class="dato-linea"><span class="dato-nombre">Orden</span> <span class="dato-valor">' + fila.orden + '</span></td>' +
+      '<td class="dato-linea"><span class="dato-nombre">Ejercicio</span> <span class="dato-valor">' + iconoEjercicio(fila.ejercicio) + texto(fila.ejercicio) + '</span></td>' +
+      '<td class="dato-linea"><span class="dato-nombre">Series</span> <span class="dato-valor">' + fila.series + '</span></td>' +
+      '<td class="dato-linea"><span class="dato-nombre">Repeticiones</span> <span class="dato-valor">' + fila.repeticiones + '</span></td>' +
+      '</tr>';
   }
   return html + '</tbody></table>';
 }

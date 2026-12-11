@@ -56,8 +56,16 @@
     var header = document.querySelector('header');
     if (header) {
       var salir = header.querySelector('a[href="/salir"]');
-      if (salir) header.insertBefore(caja, salir);
-      else header.appendChild(caja);
+      if (salir) {
+        var grupo = document.createElement('div');
+        grupo.className = 'tema-salida';
+        header.insertBefore(grupo, salir);
+        grupo.appendChild(caja);
+        grupo.appendChild(salir);
+        salir.setAttribute('aria-label', 'Salir');
+      } else {
+        header.appendChild(caja);
+      }
     } else {
       document.body.appendChild(caja);
     }

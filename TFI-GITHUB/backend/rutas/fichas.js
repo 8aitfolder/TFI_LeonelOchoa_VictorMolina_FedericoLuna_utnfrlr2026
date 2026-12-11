@@ -13,6 +13,9 @@ rutas.get('/administrador/fichas.html', async (req, res) => {
     const avisos = {
       baja: 'Quedó inactivo.',
       alta: 'Quedó activo.',
+      propia: 'No se puede dar de baja la cuenta con la que entraste.',
+      ultimo: 'Tiene que quedar al menos un administrador activo.',
+      falta_cuenta: 'Esa cuenta no está.',
       sacado: 'Quedó sacado.',
       falta: 'Ese horario no está.',
       elegi: 'Elegí al menos una hora.'
@@ -43,6 +46,48 @@ rutas.post('/administrador/fichas/estado', async (req, res) => {
       return;
     }
     await soltarHorariosFijos();
+    res.redirect(303, destino + (estado === 'inactivo' ? 'baja' : 'alta'));
+  } catch (error) {
+    noSePudoGuardar(res, error);
+  }
+});
+
+// Deja inactiva o vuelve a activar la cuenta de un entrenador o de un administrador. No borra la fila.
+rutas.post('/administrador/fichas/cuenta', async (req, res) => {
+  const idUsuario = Number(req.body.id_usuario);
+  const estado = String(req.body.estado || '');
+  const ver = String(req.body.ver || '') === 'administradores' ? 'administradores' : 'entrenadores';
+  const destino = '/administrador/fichas.html?ver=' + ver + '&aviso=';
+  if (!Number.isInteger(idUsuario) || idUsuario <= 0 || (estado !== 'activo' && estado !== 'inactivo')) {
+    res.redirect(303, '/administrador/fichas.html?ver=' + ver);
+    return;
+  }
+  try {
+    const [filas] = await base.query(
+      'SELECT id_usuario, rol, estado FROM USUARIO WHERE id_usuario = ?',
+      [idUsuario]
+    );
+    if (filas.length === 0 || (filas[0].rol !== 'entrenador' && filas[0].rol !== 'administrador')) {
+      res.redirect(303, destino + 'falta_cuenta');
+      return;
+    }
+    if (estado === 'inactivo' && idUsuario === Number(req.session.id_usuario)) {
+      res.redirect(303, destino + 'propia');
+      return;
+    }
+    if (estado === 'inactivo' && filas[0].rol === 'administrador' && filas[0].estado === 'activo') {
+      const [cuenta] = await base.query(
+        "SELECT COUNT(*) AS n FROM USUARIO WHERE rol = 'administrador' AND estado = 'activo'"
+      );
+      if (Number(cuenta[0].n) <= 1) {
+        res.redirect(303, destino + 'ultimo');
+        return;
+      }
+    }
+    await base.query(
+      'UPDATE USUARIO SET estado = ? WHERE id_usuario = ?',
+      [estado, idUsuario]
+    );
     res.redirect(303, destino + (estado === 'inactivo' ? 'baja' : 'alta'));
   } catch (error) {
     noSePudoGuardar(res, error);

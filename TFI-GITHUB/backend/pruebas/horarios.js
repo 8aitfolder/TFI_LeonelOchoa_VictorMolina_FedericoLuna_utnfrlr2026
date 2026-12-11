@@ -25,22 +25,15 @@ async function agenda(ctx) {
   await conCuota(ctx, segundo);
   await pedir(p, 'solicitado');
   await pedir(p, 'duplicado');
-  await pedir(segundo, 'solicitado');
+  await pedir(segundo, 'sin_lugar');
   const solicitud = alumno => unica(sql, 'SELECT id_solicitud,estado FROM SOLICITUD WHERE id_practicante=? AND id_turno=?', [alumno.id, fijo]);
   const { id_solicitud, estado } = await solicitud(p);
-  assert.equal(estado, 'pendiente');
-  const enEspera = (await solicitud(segundo)).id_solicitud;
+  assert.equal(estado, 'aceptada');
   const solicitudes = '/entrenador/solicitudes';
   const gestionar = (profe, accion, id, aviso) => profe.sesion.redirige(solicitudes + '/' + accion,
     { id_solicitud: id, confirmar: 'si' }, solicitudes + '.html?aviso=' + aviso);
-  await e.sesion.redirige(solicitudes + '/aceptar', { id_solicitud }, solicitudes + '.html?confirmar=' + id_solicitud + '&accion=aceptar');
-  assert.equal((await solicitud(p)).estado, 'pendiente');
-  await gestionar(otro, 'aceptar', id_solicitud, 'ajena');
-  await gestionar(e, 'aceptar', id_solicitud, 'aceptada');
-  await gestionar(e, 'aceptar', id_solicitud, 'ya');
   assert.equal((await solicitud(p)).estado, 'aceptada');
-  await gestionar(e, 'aceptar', enEspera, 'lleno');
-  assert.equal((await solicitud(segundo)).estado, 'pendiente');
+  assert.deepEqual(await sql('SELECT id_solicitud FROM SOLICITUD WHERE id_practicante=? AND id_turno=?', [segundo.id, fijo]), []);
   assert.match(await e.sesion.html(calendario), /Cupo 1 · 1 · 0/);
 
   // Sólo se cambia la asistencia de hoy: el fijo sigue aceptado y visible en la semana.
@@ -62,13 +55,13 @@ async function agenda(ctx) {
   const pedirBaja = () => p.sesion.redirige(baja, { id_solicitud, dia, confirmar: 'si' }, horarios + '&aviso=baja_pedida');
   await pedirBaja();
   assert.equal((await solicitud(p)).estado, 'baja_pedida');
-  await gestionar(e, 'aceptar', enEspera, 'lleno');
+  await pedir(segundo, 'sin_lugar');
   await gestionar(e, 'rechazar-baja', id_solicitud, 'baja_no');
   assert.equal((await solicitud(p)).estado, 'aceptada');
   await pedirBaja();
   await gestionar(e, 'aceptar-baja', id_solicitud, 'baja_ok');
   assert.equal((await solicitud(p)).estado, 'rechazada');
-  await gestionar(e, 'aceptar', enEspera, 'aceptada');
+  await pedir(segundo, 'solicitado');
   assert.equal((await solicitud(segundo)).estado, 'aceptada');
 
   // Una ficha inactiva suelta la plaza, y quitar el turno retira sus filas relacionadas.
@@ -120,7 +113,7 @@ async function cierre(ctx, t) {
   assert.deepEqual(await asignaciones(), [{ id_rutina: r }]);
   assert.deepEqual(await registros(), [{ rutina: 'Cierre diario', ejercicio: 'Press militar', orden: 1, series: 4, repeticiones: 7 }]);
   const menu = await p.sesion.html('/practicante/menu.html');
-  assert.match(menu, /<h3>[^<]+\. Cierre diario<\/h3>[\s\S]+Press militar<\/td><td>4<\/td><td>7<\/td>/);
+  assert.match(menu, /<h3>[^<]+\. Cierre diario<\/h3>[\s\S]+Press militar[\s\S]*?>4<[\s\S]*?>7</);
 }
 
 module.exports = { agenda, cierre };

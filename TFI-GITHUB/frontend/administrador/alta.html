@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="../css/atlas.css">
+  <link rel="stylesheet" href="../css/atlas.css?v=salir">
   <title>Alta — Administrador</title>
 <script>(function(){try{var t=localStorage.getItem("atlas-tema")||"original";if(["original","claro","oscuro","alto"].indexOf(t)<0)t="original";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","original");}})();</script>
 </head>
@@ -53,7 +53,8 @@
       </p>
       <div id="campos-practicante" hidden>
         <p>
-          <label for="id_entrenador">Entrenador</label>
+          <label for="buscar-entrenador">Entrenador</label>
+          <input id="buscar-entrenador" type="search" maxlength="80" autocomplete="off">
           <select id="id_entrenador" name="id_entrenador">
             <option value="">Elegir entrenador</option>
           </select>
@@ -79,17 +80,21 @@
         function aplicar() {
           var esPracticante = rol.value === 'practicante';
           bloque.hidden = !esPracticante;
-          var campos = bloque.querySelectorAll('select');
+          var campos = bloque.querySelectorAll('select, input.elegir-valor, input[type="search"]');
           for (var i = 0; i < campos.length; i += 1) {
-            campos[i].required = esPracticante;
+            if (campos[i].tagName === 'SELECT' || campos[i].classList.contains('elegir-valor')) {
+              campos[i].required = esPracticante;
+            }
             campos[i].disabled = !esPracticante;
           }
+          var botones = bloque.querySelectorAll('.elegir-boton, .elegir-tarjeta');
+          for (var b = 0; b < botones.length; b += 1) botones[b].disabled = !esPracticante;
         }
         rol.addEventListener('change', aplicar);
         aplicar();
       })();
     </script>
   </main>
-<script src="/js/atlas-tema.js"></script>
+<script src="/js/atlas-tema.js?v=salir"></script>
 </body>
 </html>

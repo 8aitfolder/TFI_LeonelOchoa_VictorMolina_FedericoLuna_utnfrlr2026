@@ -77,7 +77,7 @@ async function rutinas(ctx) {
   for (const pagina of ['/practicante/rutina.html', '/practicante/menu.html']) {
     const html = await p.sesion.html(pagina);
     assert.match(html, /Fuerza inicial/);
-    assert.match(html, /Paso propio<\/td><td>3<\/td><td>8<\/td>[\s\S]+sentadilla-trasera\.png[^>]*>Sentadilla trasera/);
+    assert.match(html, /Paso propio[\s\S]*?>3<[\s\S]*?>8<[\s\S]+sentadilla-trasera\.png[^>]*>Sentadilla trasera/);
     assert.match(html, /Alimentación: Consejo comida/);
     assert.match(html, /Descanso y cuidado: Consejo pausa/);
     assert.doesNotMatch(await ajeno.sesion.html(pagina), /Fuerza inicial/);

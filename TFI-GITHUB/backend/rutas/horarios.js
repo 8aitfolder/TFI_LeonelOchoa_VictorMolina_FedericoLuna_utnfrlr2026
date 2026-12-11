@@ -10,9 +10,9 @@ const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 rutas.get('/practicante/horarios.html', async (req, res) => {
   try {
     const avisos = {
-      solicitado: 'La solicitud quedó pendiente.',
-      pedidos: 'Quedaron pendientes.',
-      parcial: 'Algunas horas quedaron pendientes.',
+      solicitado: 'Quedó aceptada.',
+      pedidos: 'Quedaron aceptadas.',
+      parcial: 'Algunas horas quedaron aceptadas.',
       elegi: 'Elegí un horario.',
       duplicado: 'Ya tenés una solicitud pendiente o aceptada para este turno.',
       ocupado: 'Esa hora ya la tenés.',
@@ -96,7 +96,7 @@ rutas.post('/practicante/horarios', async (req, res) => {
 
     for (const idTurno of ids) {
       const [turnos] = await conexion.query(
-        'SELECT id_turno, dia, TIME_FORMAT(hora, \'%H:%i\') AS hora FROM TURNO WHERE id_turno = ? FOR UPDATE',
+        'SELECT id_turno, dia, TIME_FORMAT(hora, \'%H:%i\') AS hora, cupo FROM TURNO WHERE id_turno = ? FOR UPDATE',
         [idTurno]
       );
       if (turnos.length === 0) {
@@ -121,9 +121,19 @@ rutas.post('/practicante/horarios', async (req, res) => {
         continue;
       }
 
+      // El turno queda bloqueado: el pedido que llega primero se queda el lugar.
+      const [cuenta] = await conexion.query(
+        'SELECT COUNT(*) AS aceptadas FROM SOLICITUD WHERE id_turno = ? AND estado IN (\'aceptada\', \'baja_pedida\') FOR UPDATE',
+        [idTurno]
+      );
+      if (Number(cuenta[0].aceptadas) >= Number(turnos[0].cupo)) {
+        if (falla === '') falla = 'sin_lugar';
+        continue;
+      }
+
       await conexion.query(
         'INSERT INTO SOLICITUD (id_practicante, id_turno, estado) VALUES (?, ?, ?)',
-        [practicante.id_practicante, idTurno, 'pendiente']
+        [practicante.id_practicante, idTurno, 'aceptada']
       );
       tomadas.add(clave);
       guardadas += 1;
@@ -195,11 +205,16 @@ rutas.post('/practicante/recuperacion', async (req, res) => {
   try {
     await conexion.beginTransaction();
     const [fijo] = await conexion.query(
-      'SELECT s.id_practicante, t.id_entrenador, t.dia, t.hora FROM SOLICITUD s ' +
+      'SELECT s.id_practicante, p.estado, t.id_entrenador, t.dia, t.hora FROM SOLICITUD s ' +
       'JOIN TURNO t ON t.id_turno = s.id_turno JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
       'WHERE s.id_turno = ? AND s.estado IN (\'aceptada\', \'baja_pedida\') AND p.id_usuario = ? AND t.dia = ? FOR UPDATE',
       [idTurno, req.session.id_usuario, diaDeHoy()]
     );
+    if (fijo.length > 0 && fijo[0].estado === 'inactivo') {
+      await conexion.rollback();
+      res.redirect(303, destino + 'inactivo');
+      return;
+    }
     if (fijo.length === 0) {
       await conexion.rollback();
       res.redirect(303, destino + 'invalido');

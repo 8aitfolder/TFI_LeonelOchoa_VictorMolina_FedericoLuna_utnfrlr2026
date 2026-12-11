@@ -20,6 +20,7 @@ async function paginaMenuAdministrador(req, res, aviso, chat) {
     'WHERE NOT EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' AND m.monto > 0 AND ' + corte + ') ' +
     'ORDER BY u.nombre'
   );
+  const [inscriptos] = await base.query('SELECT COUNT(*) AS n FROM PRACTICANTE');
   const [mes] = await base.query(
     'SELECT ' +
     'COALESCE(SUM(CASE WHEN tipo = \'cobro\' THEN monto ELSE 0 END), 0) AS cobros, ' +
@@ -92,7 +93,7 @@ async function paginaMenuAdministrador(req, res, aviso, chat) {
     '<div class="cifra cifra-cobro"><strong>' + pesos(cobros) + '</strong><span>cobros</span></div>' +
     '<div class="cifra cifra-pago"><strong>' + pesos(pagos) + '</strong><span>pagos</span></div>' +
     '<div class="cifra"><strong>' + pesos(resultado) + '</strong><span>resultado</span></div>' +
-    '<div class="cifra"><strong>' + deben.length + '</strong><span>deben la cuota</span></div>' +
+    '<div class="cifra"><strong>' + deben.length + ' / ' + inscriptos[0].n + '</strong><span>deben la cuota</span></div>' +
     '<div class="cifra"><strong>' + pendientes[0].n + '</strong><span>pedidos pendientes</span></div>' +
     '</div>' +
     '<p id="aviso">' + texto(aviso) + '</p>' +

@@ -1,5 +1,6 @@
 Scripts que corren en el navegador.
 
 Acá van las acciones de la página que no tocan la base: tema de color,
-listas de a diez, tablas y detalles del ingreso.
+listas de a diez, tablas, elección por botones o tarjetas, marcas del
+entrenamiento del día y detalles del ingreso.
 Lo que lee o escribe MySQL no va en esta carpeta. Eso lo hace el backend.

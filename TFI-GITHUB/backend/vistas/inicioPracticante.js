@@ -8,7 +8,7 @@ const { texto } = require('../comun/html');
 const { pesos } = require('../servicios/caja');
 const { bloqueConversacion } = require('./chat');
 const { semanaEntrenada } = require('./registro');
-const { consejosRutina } = require('./rutinas');
+const { consejosRutina, datoRutina } = require('./rutinas');
 const { iconoEjercicio } = require('../comun/iconos');
 
 // Arma el inicio del practicante de la sesión.
@@ -82,12 +82,12 @@ async function paginaMenuPracticante(req, res, aviso, chat) {
       const lista = ejercicios.filter((fila) => fila.id_rutina === rutina.id_rutina);
       let filas = '';
       for (const ejercicio of lista) {
-        filas += '<tr><td>' + ejercicio.orden + '</td><td>' + iconoEjercicio(ejercicio.ejercicio) + texto(ejercicio.ejercicio) + '</td><td>' + ejercicio.series + '</td><td>' + ejercicio.repeticiones + '</td></tr>';
+        filas += '<tr>' + datoRutina('Orden', String(ejercicio.orden)) + datoRutina('Ejercicio', iconoEjercicio(ejercicio.ejercicio) + texto(ejercicio.ejercicio)) + datoRutina('Series', String(ejercicio.series)) + datoRutina('Repeticiones', String(ejercicio.repeticiones)) + '</tr>';
       }
       if (lista.length === 0) filas = '<tr><td colspan="4">No hay ejercicios en esta rutina.</td></tr>';
       rutinaHtml +=
         '<h2>' + texto(rutina.nombre) + '</h2>' +
-        '<table><thead><tr><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>' + filas + '</tbody></table>' +
+        '<table class="rutina-practica"><thead><tr><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>' + filas + '</tbody></table>' +
         consejosRutina(rutina.alimentacion, rutina.descanso_cuidado);
     }
     const buscar = String(req.query.buscar || '').trim();

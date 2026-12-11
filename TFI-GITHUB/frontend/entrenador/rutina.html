@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="/css/atlas.css">
+  <link rel="stylesheet" href="/css/atlas.css?v=salir">
   <title>Rutina — Entrenador</title>
 <script>(function(){try{var t=localStorage.getItem("atlas-tema")||"original";if(["original","claro","oscuro","alto"].indexOf(t)<0)t="original";document.documentElement.setAttribute("data-tema",t);}catch(e){document.documentElement.setAttribute("data-tema","original");}})();</script>
 </head>
@@ -73,7 +73,8 @@
     <h2>Ejercicios de la rutina</h2>
     <form method="post" action="/entrenador/rutina/ejercicio">
       <p>
-        <label for="id_rutina">Rutina</label>
+        <label for="buscar-rutina">Rutina</label>
+        <input id="buscar-rutina" type="search" maxlength="80" autocomplete="off">
         <select id="id_rutina" name="id_rutina" required>
           <option value="">Elegir rutina</option>
         </select>
@@ -104,6 +105,6 @@
    <!-- Muestra los ejercicios separados por rutina. -->
    <div id="lista-rutinas"></div>
   </main>
-<script src="/js/atlas-tema.js"></script>
+<script src="/js/atlas-tema.js?v=salir"></script>
 </body>
 </html>

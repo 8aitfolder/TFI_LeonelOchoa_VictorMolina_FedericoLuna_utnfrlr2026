@@ -18,6 +18,7 @@ CREATE TABLE USUARIO (
   correo VARCHAR(120) NOT NULL,
   contrasena VARCHAR(80) NOT NULL,
   rol ENUM('administrador', 'entrenador', 'practicante') NOT NULL,
+  estado ENUM('activo', 'inactivo') NOT NULL DEFAULT 'activo',
   PRIMARY KEY (id_usuario),
   UNIQUE KEY correo_unico (correo)
 );
@@ -222,7 +223,7 @@ CREATE TABLE MOVIMIENTO (
   fecha DATE NOT NULL,
   concepto VARCHAR(160) NOT NULL,
   monto DECIMAL(10, 2) NOT NULL,
-  metodo_pago ENUM('efectivo', 'transferencia', 'debito', 'credito', 'mercado pago') NULL,
+  metodo_pago ENUM('efectivo', 'transferencia', 'debito', 'credito', 'mercado pago', 'billetera virtual') NULL,
   tipo ENUM('cobro', 'pago') NOT NULL,
   PRIMARY KEY (id_movimiento),
   CONSTRAINT fk_movimiento_usuario

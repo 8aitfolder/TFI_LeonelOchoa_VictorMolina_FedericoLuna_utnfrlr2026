@@ -320,8 +320,250 @@ function filtrarListaAlEscribir(idCampo, idSelect, porPagina) {
   pintar();
 }
 
-// En la rutina, un solo control: se escribe y se elige el ejercicio de la lista.
-filtrarListaAlEscribir('buscar-ejercicio', 'id_ejercicio', 10);
+// Deja el valor elegido en un campo oculto con el mismo nombre que el select.
+function campoOculto(select) {
+  var oculto = document.createElement('input');
+  oculto.type = 'hidden';
+  oculto.className = 'elegir-valor';
+  oculto.name = select.name;
+  oculto.value = select.value || '';
+  if (select.required) oculto.required = true;
+  if (select.disabled) oculto.disabled = true;
+  if (select.id) oculto.id = select.id;
+  select.removeAttribute('name');
+  select.removeAttribute('id');
+  select.removeAttribute('required');
+  select.disabled = true;
+  select.hidden = true;
+  select.setAttribute('aria-hidden', 'true');
+  select.insertAdjacentElement('afterend', oculto);
+  return oculto;
+}
 
-// En el cobro, se escribe el nombre y quedan los practicantes que coinciden.
-filtrarListaAlEscribir('buscar-practicante-cobro', 'id_practicante', 10);
+function opcionesDe(select) {
+  var lista = [];
+  for (var i = 0; i < select.options.length; i += 1) {
+    lista.push({
+      value: select.options[i].value,
+      texto: select.options[i].text,
+      selected: select.options[i].selected
+    });
+  }
+  return lista;
+}
+
+function marcarBotones(caja, valor) {
+  var botones = caja.querySelectorAll('[data-valor]');
+  for (var i = 0; i < botones.length; i += 1) {
+    var on = botones[i].getAttribute('data-valor') === valor && valor !== '';
+    botones[i].classList.toggle('elegido', on);
+    botones[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+function metodoConSimulacion(metodo) {
+  return metodo === 'debito' || metodo === 'credito' || metodo === 'billetera virtual';
+}
+
+// Muestra el aviso y, al cerrarlo, sigue con el guardado. Una sola vez.
+function mostrarSimulacion(metodo, alCerrar) {
+  var texto = '';
+  if (metodo === 'debito' || metodo === 'credito') texto = 'Conectando con posnet…';
+  if (metodo === 'billetera virtual') texto = 'Usted está siendo redireccionado a su billetera virtual…';
+  if (texto === '') {
+    if (alCerrar) alCerrar();
+    return;
+  }
+  var previo = document.getElementById('pago-simula');
+  if (previo) previo.remove();
+  var capa = document.createElement('div');
+  capa.id = 'pago-simula';
+  capa.className = 'pago-simula';
+  capa.setAttribute('role', 'dialog');
+  capa.innerHTML =
+    '<div class="pago-simula-caja">' +
+    '<div class="pago-carga" aria-hidden="true"></div>' +
+    '<p>' + texto + '</p>' +
+    '<button type="button" class="pago-simula-cerrar">Cerrar</button>' +
+    '</div>';
+  document.body.appendChild(capa);
+  var cerrado = false;
+  var cerrar = function () {
+    if (cerrado) return;
+    cerrado = true;
+    if (capa.parentNode) capa.remove();
+    if (alCerrar) alCerrar();
+  };
+  capa.querySelector('.pago-simula-cerrar').addEventListener('click', cerrar);
+  window.setTimeout(cerrar, 7000);
+}
+
+function armarBotonera(select, opciones, oculto) {
+  var caja = document.createElement('div');
+  caja.className = 'elegir-botones';
+  caja.setAttribute('role', 'group');
+  for (var i = 0; i < opciones.length; i += 1) {
+    if (opciones[i].value === '') continue;
+    var boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'elegir-boton';
+    boton.setAttribute('data-valor', opciones[i].value);
+    boton.textContent = opciones[i].texto;
+    if (oculto.disabled) boton.disabled = true;
+    caja.appendChild(boton);
+  }
+  oculto.insertAdjacentElement('afterend', caja);
+  marcarBotones(caja, oculto.value);
+  caja.addEventListener('click', function (evento) {
+    var boton = evento.target.closest('.elegir-boton');
+    if (!boton || boton.disabled) return;
+    oculto.value = boton.getAttribute('data-valor');
+    select.value = oculto.value;
+    marcarBotones(caja, oculto.value);
+    select.dispatchEvent(new Event('change'));
+  });
+}
+
+function armarTarjetas(select, opciones, oculto) {
+  var padre = select.parentNode;
+  var buscar = padre ? padre.querySelector('input[type="search"]') : null;
+  if (!buscar && padre) {
+    buscar = document.createElement('input');
+    buscar.type = 'search';
+    buscar.maxLength = 80;
+    buscar.autocomplete = 'off';
+    buscar.setAttribute('aria-label', 'Buscar por nombre');
+    select.insertAdjacentElement('beforebegin', buscar);
+  }
+  var caja = document.createElement('div');
+  caja.className = 'elegir-tarjetas';
+  oculto.insertAdjacentElement('afterend', caja);
+  var nav = document.createElement('nav');
+  nav.className = 'paginas-lista';
+  nav.setAttribute('aria-label', 'Páginas');
+  nav.innerHTML =
+    '<button type="button" data-dir="-1">Anterior</button>' +
+    '<span data-estado></span>' +
+    '<button type="button" data-dir="1">Siguiente</button>';
+  caja.insertAdjacentElement('afterend', nav);
+  var pagina = 1;
+  var porPagina = 8;
+
+  function filtradas() {
+    var q = buscar ? buscar.value.trim().toLowerCase() : '';
+    var out = [];
+    for (var i = 0; i < opciones.length; i += 1) {
+      if (opciones[i].value === '') continue;
+      if (q !== '' && opciones[i].texto.toLowerCase().indexOf(q) === -1) continue;
+      out.push(opciones[i]);
+    }
+    return out;
+  }
+
+  function pintar() {
+    var lista = filtradas();
+    var total = lista.length;
+    var paginas = Math.max(1, Math.ceil(total / porPagina));
+    if (pagina > paginas) pagina = paginas;
+    if (pagina < 1) pagina = 1;
+    var desde = (pagina - 1) * porPagina;
+    var hasta = desde + porPagina;
+    caja.innerHTML = '';
+    for (var i = desde; i < hasta && i < lista.length; i += 1) {
+      var boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'elegir-tarjeta' + (lista[i].value === oculto.value ? ' elegido' : '');
+      boton.setAttribute('data-valor', lista[i].value);
+      boton.textContent = lista[i].texto;
+      if (oculto.disabled) boton.disabled = true;
+      caja.appendChild(boton);
+    }
+    if (lista.length === 0) caja.innerHTML = '<p>No hay coincidencias.</p>';
+    nav.querySelector('[data-estado]').textContent = total === 0 ? '0' : pagina + ' / ' + paginas;
+    nav.querySelector('[data-dir="-1"]').disabled = pagina <= 1;
+    nav.querySelector('[data-dir="1"]').disabled = pagina >= paginas;
+    nav.hidden = total <= porPagina;
+  }
+
+  caja.addEventListener('click', function (evento) {
+    var boton = evento.target.closest('.elegir-tarjeta');
+    if (!boton || boton.disabled) return;
+    oculto.value = boton.getAttribute('data-valor');
+    select.value = oculto.value;
+    if (buscar) buscar.value = boton.textContent;
+    select.dispatchEvent(new Event('change'));
+    pintar();
+  });
+  nav.querySelector('[data-dir="-1"]').addEventListener('click', function () {
+    pagina -= 1;
+    pintar();
+  });
+  nav.querySelector('[data-dir="1"]').addEventListener('click', function () {
+    pagina += 1;
+    pintar();
+  });
+  if (buscar) {
+    buscar.addEventListener('input', function () {
+      pagina = 1;
+      pintar();
+    });
+  }
+  pintar();
+}
+
+function reemplazarSelects() {
+  var selects = document.querySelectorAll('select');
+  for (var i = 0; i < selects.length; i += 1) {
+    var select = selects[i];
+    if (select.id === 'atlas-tema' || select.getAttribute('data-listo') === '1') continue;
+    select.setAttribute('data-listo', '1');
+    var opciones = opcionesDe(select);
+    var conValor = opciones.filter(function (op) { return op.value !== ''; });
+    var oculto = campoOculto(select);
+    var elegido = '';
+    for (var j = 0; j < opciones.length; j += 1) {
+      if (opciones[j].selected && opciones[j].value !== '') elegido = opciones[j].value;
+    }
+    if (elegido) oculto.value = elegido;
+    var esMetodo = select.getAttribute('data-metodo') === 'pago' || oculto.name === 'metodo_pago';
+    if (esMetodo || conValor.length <= 6) armarBotonera(select, opciones, oculto);
+    else armarTarjetas(select, opciones, oculto);
+  }
+}
+
+reemplazarSelects();
+
+document.addEventListener('submit', function (evento) {
+  var form = evento.target;
+  if (!form || !form.querySelectorAll) return;
+  var campos = form.querySelectorAll('input.elegir-valor');
+  for (var i = 0; i < campos.length; i += 1) {
+    if (campos[i].disabled || !campos[i].required) continue;
+    if (campos[i].value !== '') continue;
+    evento.preventDefault();
+    var caja = campos[i].parentNode;
+    var boton = caja ? caja.querySelector('.elegir-boton, .elegir-tarjeta, input[type="search"]') : null;
+    if (boton && boton.focus) boton.focus();
+    return;
+  }
+
+  var metodoCampo = form.querySelector('input[name="metodo_pago"]');
+  if (!metodoCampo) return;
+  if (form.getAttribute('data-pago-listo') === '1') return;
+  if (form.getAttribute('data-pago-enviando') === '1') {
+    evento.preventDefault();
+    return;
+  }
+  if (!metodoConSimulacion(metodoCampo.value)) return;
+  if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+
+  evento.preventDefault();
+  form.setAttribute('data-pago-enviando', '1');
+  var guardar = form.querySelector('button[type="submit"]');
+  if (guardar) guardar.disabled = true;
+  mostrarSimulacion(metodoCampo.value, function () {
+    if (form.getAttribute('data-pago-listo') === '1') return;
+    form.setAttribute('data-pago-listo', '1');
+    form.submit();
+  });
+}, true);

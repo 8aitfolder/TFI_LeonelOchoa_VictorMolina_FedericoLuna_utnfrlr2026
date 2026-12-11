@@ -9,7 +9,7 @@ const {
   totalesDelPeriodo
 } = require('./consultas');
 
-const METODOS = ['efectivo', 'transferencia', 'debito', 'credito', 'mercado pago'];
+const METODOS = ['efectivo', 'debito', 'credito', 'billetera virtual'];
 
 // Monto válido: número, mayor que 0 y que entre en la columna.
 function montoValido(valor) {

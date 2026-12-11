@@ -19,21 +19,21 @@ Cada persona entra con nombre o correo y contraseña. La sesión abre solo el me
 ### Administrador
 
 - Alta de administradores, entrenadores y practicantes
-- Caja: cobros (cuota) y pagos (egresos), con método de pago; resultado del mes y lo que falta recaudar
-- Fichas de practicantes y agenda de un entrenador
-- Tablero de inicio y conversación con el resto del personal y los practicantes
+- Caja: cobros (cuota) y pagos (egresos), con método efectivo, débito, crédito o billetera virtual; resultado del mes y lo que falta recaudar
+- Fichas de practicantes, entrenadores y administradores; agenda de un entrenador. La baja deja la cuenta inactiva y se puede volver a activar
+- Tablero de inicio, con deudores sobre el total de practicantes, y conversación con el resto del personal y los practicantes
 
 ### Entrenador
 
 - Ejercicios propios y rutinas (alimentación y descanso incluidos)
 - Asignación de una rutina a varios practicantes a cargo
-- Agenda (día, hora, cupo, libre o con entrenador) y pedidos de horario
+- Agenda (día, hora, cupo, libre o con entrenador) y bajas de la clase. El pedido con lugar queda aceptado al pedirlo
 - Inicio del día y conversación
 
 ### Practicante
 
-- Pedido de turnos, baja y recuperación de hora el mismo día (con ficha activa y cuota del mes)
-- Consulta de rutina asignada y registro semanal
+- Pedido de turnos, baja y recuperación de hora el mismo día (con ficha activa y cuota del mes). Si hay lugar, el turno queda aceptado
+- Consulta de rutina asignada, marcas de series y repeticiones del día, y registro semanal
 - Inicio y conversación con su entorno
 
 ### Reglas automáticas (una vez por día de calendario, al abrir una pantalla con sesión)
@@ -169,6 +169,7 @@ erDiagram
     string correo
     string contrasena
     enum rol
+    enum estado
   }
   ENTRENADOR {
     int id_entrenador PK
@@ -275,7 +276,7 @@ erDiagram
 
 | Tabla | Función |
 | --- | --- |
-| `USUARIO` | Persona que ingresa (rol administrador, entrenador o practicante) |
+| `USUARIO` | Persona que ingresa (rol administrador, entrenador o practicante; estado activo o inactivo) |
 | `ENTRENADOR` / `PRACTICANTE` | Extensión del usuario; el practicante tiene entrenador a cargo, estado de ficha y cuota |
 | `TURNO` / `SOLICITUD` | Agenda y pedidos (`pendiente`, `aceptada`, `rechazada`, `baja_pedida`) |
 | `EJERCICIO` / `RUTINA` / `RUTINA_EJERCICIO` / `ASIGNACION` | Catálogo, rutina con alimentación y descanso, ejercicios ordenados, misma rutina a varios practicantes |
@@ -283,7 +284,7 @@ erDiagram
 | `MENSAJE` / `CONVERSACION_VISTA` | Conversación entre dos usuarios; hasta qué mensaje abrió cada uno |
 | `RECUPERACION` | Cambio de hora el mismo día |
 | `REGISTRO` | Ejercicios anotados al cerrar el día |
-| `MOVIMIENTO` | Cobro (con practicante) o pago (sin practicante); ambos con método |
+| `MOVIMIENTO` | Cobro (con practicante) o pago (sin practicante); ambos con método (efectivo, débito, crédito o billetera virtual) |
 
 ---
 

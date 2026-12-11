@@ -3,6 +3,7 @@ const rutas = require('express').Router();
 const base = require('../config/base');
 const { entrenadorDeSesion } = require('../comun/entrenador');
 const { paginaSolicitudes } = require('../vistas/solicitudes');
+const { ACEPTACION_MANUAL } = require('../comun/aceptacion');
 const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
 
 // Abre los pedidos de los turnos del entrenador de la sesión.
@@ -113,11 +114,19 @@ async function aceptarSolicitud(req, res) {
 }
 
 rutas.post('/entrenador/solicitudes/aceptar', async (req, res) => {
+  if (!ACEPTACION_MANUAL) {
+    res.redirect(303, '/entrenador/solicitudes.html');
+    return;
+  }
   await aceptarSolicitud(req, res);
 });
 
 // Rechaza un pedido pendiente. No toca una aceptada ni una baja pedida.
 rutas.post('/entrenador/solicitudes/rechazar', async (req, res) => {
+  if (!ACEPTACION_MANUAL) {
+    res.redirect(303, '/entrenador/solicitudes.html');
+    return;
+  }
   const idSolicitud = Number(req.body.id_solicitud);
   const idEntrenador = await entrenadorDeSesion(req.session.id_usuario);
   const destino = '/entrenador/solicitudes.html?aviso=';

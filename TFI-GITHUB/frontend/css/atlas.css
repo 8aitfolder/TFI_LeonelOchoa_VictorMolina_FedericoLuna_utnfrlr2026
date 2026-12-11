@@ -158,18 +158,24 @@ main {
 header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
   margin-bottom: 0.85rem;
   padding: 0.85rem 1.2rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 header p {
   margin: 0;
+  min-width: 0;
+  flex: 1 1 8rem;
   color: var(--suave);
   font-size: 0.92rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 header a {
@@ -182,11 +188,30 @@ header a:hover {
 }
 
 /* Selector de tema: color solamente; no cambia pantallas ni datos. */
+.tema-salida {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  margin-left: auto;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tema-salida a {
+  align-self: flex-end;
+  white-space: nowrap;
+  padding: 0.15rem 0;
+}
+
 .tema-caja {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .tema-caja label {
@@ -239,7 +264,9 @@ body:has(.barra) {
 
 body:has(.barra) header,
 body:has(.barra) main {
-  max-width: 40rem;
+  width: 100%;
+  max-width: min(40rem, 100%);
+  min-width: 0;
 }
 
 body:has(.menu-control:checked) {
@@ -874,7 +901,18 @@ th {
 
   header {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
+  }
+
+  .tema-salida {
+    margin-left: auto;
+    max-width: 100%;
+  }
+
+  .tema-caja select,
+  #atlas-tema {
+    min-width: 6.4rem;
+    max-width: min(8.5rem, 46vw);
   }
 
   header p,
@@ -915,6 +953,12 @@ th {
     font-size: 0.75rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  .rutina-practica tr.series-fila-tabla {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
 }
 
@@ -1430,7 +1474,303 @@ body.pagina-horarios .pedir-semana button {
   width: 100%;
 }
 
+/* Elección con botones o tarjetas, en lugar del desplegable. */
+.elegir-botones,
+.elegir-tarjetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.35rem 0 0.2rem;
+}
+
+.elegir-boton,
+.elegir-tarjeta {
+  width: auto;
+  min-width: 7.2rem;
+  min-height: 2.8rem;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--campo);
+  color: var(--texto);
+  box-shadow: none;
+}
+
+.elegir-tarjeta {
+  flex: 1 1 100%;
+  text-align: left;
+}
+
+.elegir-boton.elegido,
+.elegir-tarjeta.elegido {
+  background: var(--acento);
+  color: #ffffff;
+  border-color: var(--acento-borde);
+}
+
+.elegir-boton:disabled,
+.elegir-tarjeta:disabled {
+  opacity: 0.45;
+}
+
+.pago-simula {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  background: rgba(8, 8, 12, 0.62);
+}
+
+.pago-simula-caja {
+  width: min(22rem, 100%);
+  padding: 1.3rem 1.2rem 1.1rem;
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--texto);
+  text-align: center;
+  box-shadow: 0 18px 40px var(--sombra);
+}
+
+.pago-carga {
+  width: 2.4rem;
+  height: 2.4rem;
+  margin: 0 auto 0.9rem;
+  border: 3px solid var(--borde);
+  border-top-color: var(--acento);
+  border-radius: 50%;
+  animation: pago-giro 0.8s linear infinite;
+}
+
+@keyframes pago-giro {
+  to { transform: rotate(360deg); }
+}
+
+.rutina-practica .dato-linea {
+  white-space: normal;
+}
+
+.rutina-practica > thead th {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.rutina-practica .dato-nombre {
+  display: none;
+  margin-right: 0.35rem;
+  color: var(--suave);
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 700px) {
+  .rutina-practica .dato-nombre {
+    display: inline;
+  }
+
+  .rutina-practica td[data-etiqueta]::before {
+    content: none;
+  }
+}
+
+.rutina-practica .series-marca .dato-nombre,
+.rutina-practica .series-hechas .dato-nombre,
+.rutina-practica .series-ejercicio .dato-nombre {
+  display: inline;
+}
+
+.rutina-practica .dato-valor {
+  display: inline;
+}
+
+.series-marca {
+  display: table-cell;
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  .series-marca {
+    display: block;
+    width: 100%;
+  }
+}
+
+.series-hechas {
+  margin: 0.35rem 0 0.45rem;
+}
+
+.tabla-series,
+.tabla-series thead,
+.tabla-series tbody,
+.tabla-series tr,
+.tabla-series th,
+.tabla-series td {
+  display: revert;
+  width: auto;
+}
+
+.series-ejercicio {
+  margin: 0.2rem 0 0.35rem;
+}
+
+.tabla-series {
+  display: table;
+  width: 100%;
+  margin-top: 0.2rem;
+  table-layout: auto;
+}
+
+.tabla-series thead {
+  display: table-header-group;
+}
+
+.tabla-series tbody {
+  display: table-row-group;
+}
+
+.tabla-series tr {
+  display: table-row;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.tabla-series th,
+.tabla-series td {
+  display: table-cell;
+  width: auto;
+  padding: 0.4rem 0.25rem;
+  vertical-align: middle;
+}
+
+.tabla-series .dato-nombre {
+  display: none;
+}
+
+.tabla-series-caja {
+  overflow-x: auto;
+}
+
+.tabla-series th,
+.tabla-series td {
+  white-space: nowrap;
+}
+
+.tabla-series .serie-reps {
+  flex-wrap: nowrap;
+}
+
+.tabla-series button {
+  width: auto;
+  white-space: nowrap;
+  padding: 0.28rem 0.45rem;
+  min-height: 2rem;
+  font-size: 0.85rem;
+}
+
+.tabla-series .serie-reps {
+  gap: 0.2rem;
+}
+
+.serie-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.serie-boton,
+.serie-menos,
+.serie-mas {
+  width: auto;
+  margin: 0;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.8rem;
+  box-shadow: none;
+}
+
+.serie-boton.hecha {
+  background: #2f8f58;
+}
+
+.serie-reps {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Cada ejercicio de la rutina queda en su fila, con sus series y sus repeticiones. */
+.rutina-practica .series-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.rutina-practica .reps-lista {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.rutina-practica .serie-reps-nombre {
+  min-width: 3.6rem;
+  color: var(--suave);
+  font-size: 0.82rem;
+}
+
+.rutina-practica .series-celda,
+.rutina-practica .reps-celda {
+  vertical-align: top;
+}
+
+.rutina-practica .series-celda .dato-nombre,
+.rutina-practica .reps-celda .dato-nombre {
+  display: none;
+}
+
+.rutina-practica .series-celda .series-hechas .dato-nombre {
+  display: inline;
+}
+
+.rutina-practica .serie-reps > span:not(.serie-reps-nombre) {
+  white-space: nowrap;
+  min-width: 1.6rem;
+  text-align: center;
+}
+
+.rutina-practica .reps-celda .serie-reps {
+  flex-wrap: nowrap;
+}
+
+.rutina-practica td.dato-linea:first-child {
+  min-width: 8.5rem;
+}
+
+@media (max-width: 700px) {
+  .rutina-practica .series-celda .dato-nombre,
+  .rutina-practica .reps-celda .dato-nombre {
+    display: inline;
+  }
+
+  .rutina-practica .series-celda .series-hechas .dato-nombre {
+    display: inline;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pago-carga {
+    animation: none;
+  }
+
   .atlas-arena {
     display: none;
   }

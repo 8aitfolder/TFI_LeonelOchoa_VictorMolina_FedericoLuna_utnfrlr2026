@@ -8,7 +8,7 @@ const { texto } = require('../comun/html');
 // Arma el alta unificado con los entrenadores y el aviso.
 async function paginaAlta(res, aviso, rolElegido) {
   const [entrenadores] = await base.query(
-    'SELECT e.id_entrenador, u.nombre FROM ENTRENADOR e JOIN USUARIO u ON u.id_usuario = e.id_usuario ORDER BY u.nombre'
+    'SELECT e.id_entrenador, u.nombre FROM ENTRENADOR e JOIN USUARIO u ON u.id_usuario = e.id_usuario WHERE u.estado = \'activo\' ORDER BY u.nombre'
   );
   let opciones = '';
   for (const fila of entrenadores) {

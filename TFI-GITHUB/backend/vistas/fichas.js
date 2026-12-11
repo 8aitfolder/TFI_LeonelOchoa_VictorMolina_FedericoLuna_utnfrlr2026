@@ -61,7 +61,8 @@ function calendarioFichasEntrenador(turnos, diaElegido, idEntrenador) {
 // Lista practicantes o la agenda de un entrenador, según lo que pidió la pantalla.
 async function paginaFichas(req, res, aviso) {
   let pagina = fs.readFileSync(path.join(paginas, 'administrador', 'fichas.html'), 'utf8');
-  const ver = String(req.query.ver || 'practicantes') === 'entrenadores' ? 'entrenadores' : 'practicantes';
+  const verPedido = String(req.query.ver || 'practicantes');
+  const ver = verPedido === 'entrenadores' || verPedido === 'administradores' ? verPedido : 'practicantes';
   const diaElegido = diaPedido(req.query.dia);
   const idEntrenadorPedido = Number(req.query.id_entrenador);
 
@@ -71,6 +72,8 @@ async function paginaFichas(req, res, aviso) {
     (ver === 'practicantes' ? ' class="dia-elegido"' : '') + '>Practicantes</a>' +
     '<a href="/administrador/fichas.html?ver=entrenadores"' +
     (ver === 'entrenadores' ? ' class="dia-elegido"' : '') + '>Entrenadores</a>' +
+    '<a href="/administrador/fichas.html?ver=administradores"' +
+    (ver === 'administradores' ? ' class="dia-elegido"' : '') + '>Administradores</a>' +
     '</nav>';
 
   let contenido = '';
@@ -111,9 +114,32 @@ async function paginaFichas(req, res, aviso) {
     }
     if (practicantes.length === 0) contenido += '<p>No hay practicantes.</p>';
     contenido += '</div>';
+  } else if (ver === 'administradores') {
+    const [admins] = await base.query(
+      'SELECT id_usuario, nombre, estado FROM USUARIO WHERE rol = \'administrador\' ORDER BY nombre'
+    );
+    contenido =
+      '<p class="ficha-buscar"><label for="buscar-ficha">Buscar por nombre</label>' +
+      '<input id="buscar-ficha" type="search" maxlength="80" autocomplete="off"></p>' +
+      '<div class="ficha-lista" id="lista-fichas">';
+    for (const fila of admins) {
+      contenido +=
+        '<article class="ficha-item" data-nombre="' +
+        String(fila.nombre).toLowerCase().replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') +
+        '">' +
+        '<p class="ficha-nombre">' + texto(fila.nombre) + '</p>' +
+        '<p class="ficha-dato">' + texto(fila.estado) + '</p>' +
+        '<form method="post" action="/administrador/fichas/cuenta">' +
+        '<input type="hidden" name="id_usuario" value="' + fila.id_usuario + '">' +
+        '<input type="hidden" name="estado" value="' + (fila.estado === 'activo' ? 'inactivo' : 'activo') + '">' +
+        '<input type="hidden" name="ver" value="administradores">' +
+        '<button type="submit">' + (fila.estado === 'activo' ? 'Dar de baja' : 'Activar') + '</button></form></article>';
+    }
+    if (admins.length === 0) contenido += '<p>No hay administradores.</p>';
+    contenido += '</div>';
   } else {
     const [entrenadores] = await base.query(
-      'SELECT e.id_entrenador, u.nombre, ' +
+      'SELECT e.id_entrenador, e.id_usuario, u.nombre, u.estado, ' +
       '(SELECT COUNT(*) FROM PRACTICANTE p WHERE p.id_entrenador = e.id_entrenador) AS a_cargo, ' +
       '(SELECT COUNT(*) FROM TURNO t WHERE t.id_entrenador = e.id_entrenador) AS horarios ' +
       'FROM ENTRENADOR e JOIN USUARIO u ON u.id_usuario = e.id_usuario ORDER BY u.nombre'
@@ -138,11 +164,16 @@ async function paginaFichas(req, res, aviso) {
         contenido +=
           '<article class="ficha-item">' +
           '<p class="ficha-nombre">' + texto(fila.nombre) + '</p>' +
-          '<p class="ficha-dato">' + fila.horarios + ' horarios · ' + fila.a_cargo + ' a cargo</p>' +
+          '<p class="ficha-dato">' + texto(fila.estado) + ' · ' + fila.horarios + ' horarios · ' + fila.a_cargo + ' a cargo</p>' +
           '<form method="get" action="/administrador/fichas.html">' +
           '<input type="hidden" name="ver" value="entrenadores">' +
           '<input type="hidden" name="id_entrenador" value="' + fila.id_entrenador + '">' +
-          '<button type="submit">Ver agenda</button></form></article>';
+          '<button type="submit">Ver agenda</button></form>' +
+          '<form method="post" action="/administrador/fichas/cuenta">' +
+          '<input type="hidden" name="id_usuario" value="' + fila.id_usuario + '">' +
+          '<input type="hidden" name="estado" value="' + (fila.estado === 'activo' ? 'inactivo' : 'activo') + '">' +
+          '<input type="hidden" name="ver" value="entrenadores">' +
+          '<button type="submit">' + (fila.estado === 'activo' ? 'Dar de baja' : 'Activar') + '</button></form></article>';
       }
       contenido += '</div>';
     } else {

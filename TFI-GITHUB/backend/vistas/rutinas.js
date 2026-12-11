@@ -10,6 +10,11 @@ const { iconoEjercicio } = require('../comun/iconos');
 
 // Muestra la alimentación y el descanso de una rutina como consejo.
 // Si los dos están vacíos, no agrega nada.
+// Deja el nombre del dato junto a su valor.
+function datoRutina(nombre, valor) {
+  return '<td class="dato-linea"><span class="dato-nombre">' + nombre + '</span> <span class="dato-valor">' + valor + '</span></td>';
+}
+
 function consejosRutina(alimentacion, descanso) {
   const comida = String(alimentacion || '').trim();
   const pausa = String(descanso || '').trim();
@@ -150,6 +155,7 @@ async function paginaRutinaPracticante(req, res) {
   const [ejercicios] = await base.query(`
     SELECT
       re.id_rutina,
+      re.id_ejercicio,
       re.orden,
       e.nombre AS ejercicio,
       re.series,
@@ -163,7 +169,7 @@ async function paginaRutinaPracticante(req, res) {
   `, [req.session.id_usuario]);
 
   // Arma una tabla por rutina. Debajo quedan la alimentación y el descanso.
-  let contenido = '';
+  let contenido = '<div id="marcas-entreno" data-usuario="' + Number(req.session.id_usuario) + '">';
 
   for (const rutina of rutinas) {
     const ejerciciosRutina = ejercicios.filter(
@@ -173,26 +179,25 @@ async function paginaRutinaPracticante(req, res) {
     let filas = '';
 
     for (const ejercicio of ejerciciosRutina) {
+      // Cada ejercicio de la rutina ocupa una fila: nombre, series y repeticiones.
       filas +=
-        '<tr>' +
-          '<td>' + ejercicio.orden + '</td>' +
-          '<td>' + iconoEjercicio(ejercicio.ejercicio) + texto(ejercicio.ejercicio) + '</td>' +
-          '<td>' + ejercicio.series + '</td>' +
-          '<td>' + ejercicio.repeticiones + '</td>' +
+        '<tr data-clave="' + ejercicio.id_rutina + '-' + ejercicio.id_ejercicio + '" data-series="' + ejercicio.series + '" data-repeticiones="' + ejercicio.repeticiones + '" data-ejercicio="' + texto(ejercicio.ejercicio) + '">' +
+          datoRutina('Ejercicio', String(ejercicio.orden) + '. ' + iconoEjercicio(ejercicio.ejercicio) + texto(ejercicio.ejercicio)) +
+          '<td class="dato-linea series-celda"><span class="dato-nombre">Series</span> <span class="dato-valor">' + ejercicio.series + '</span></td>' +
+          '<td class="dato-linea reps-celda"><span class="dato-nombre">Repeticiones</span> <span class="dato-valor">' + ejercicio.repeticiones + '</span></td>' +
         '</tr>';
     }
 
     if (ejerciciosRutina.length === 0) {
-      filas = '<tr><td colspan="4">No hay ejercicios en esta rutina.</td></tr>';
+      filas = '<tr><td colspan="3">No hay ejercicios en esta rutina.</td></tr>';
     }
 
     contenido +=
       '<section>' +
         '<h2>' + texto(rutina.nombre) + '</h2>' +
-        '<table>' +
+        '<table class="rutina-practica">' +
           '<thead>' +
             '<tr>' +
-              '<th>Orden</th>' +
               '<th>Ejercicio</th>' +
               '<th>Series</th>' +
               '<th>Repeticiones</th>' +
@@ -203,11 +208,16 @@ async function paginaRutinaPracticante(req, res) {
         consejosRutina(rutina.alimentacion, rutina.descanso_cuidado) +
       '</section>';
   }
+  contenido += '</div>';
 
   // Saca el aviso vacío y deja las rutinas de esta sesión.
   pagina = pagina.replace(
     '<p id="sin-rutina">No hay una rutina asignada.</p>',
     () => contenido
+  );
+  pagina = pagina.replace(
+    '<div id="rutinas-asignadas">',
+    '<div id="rutinas-asignadas" data-usuario="' + Number(req.session.id_usuario) + '">'
   );
   const [practicante] = await base.query(
     'SELECT id_practicante FROM PRACTICANTE WHERE id_usuario = ?',
@@ -219,4 +229,4 @@ async function paginaRutinaPracticante(req, res) {
   res.send(pagina);
 }
 
-module.exports = { consejosRutina, paginaRutina, paginaRutinaPracticante };
+module.exports = { consejosRutina, datoRutina, paginaRutina, paginaRutinaPracticante };

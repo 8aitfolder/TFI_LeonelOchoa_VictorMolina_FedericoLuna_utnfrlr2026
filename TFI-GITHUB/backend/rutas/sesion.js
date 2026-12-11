@@ -6,6 +6,7 @@ const paginas = require('../config/paginas');
 const path = require('path');
 const { texto } = require('../comun/html');
 const { noSePudoLeer } = require('../comun/errores');
+const { asegurarEsquema } = require('../comun/esquema');
 
 // Cierra la sesión y vuelve al ingreso.
 rutas.get('/salir', (req, res) => {
@@ -37,8 +38,9 @@ rutas.post('/ingreso', async (req, res) => {
     return;
   }
   try {
+    await asegurarEsquema();
     const [filas] = await base.query(
-      'SELECT id_usuario, rol, nombre FROM USUARIO WHERE contrasena = ? AND (nombre = ? OR correo = ?)',
+      'SELECT id_usuario, rol, nombre, estado FROM USUARIO WHERE contrasena = ? AND (nombre = ? OR correo = ?)',
       [contrasena, usuario, usuario]
     );
     if (filas.length === 0) {
@@ -47,6 +49,10 @@ rutas.post('/ingreso', async (req, res) => {
     }
     if (filas.length > 1) {
       aviso('Ese nombre corresponde a más de una persona. Entrá con el correo.');
+      return;
+    }
+    if (filas[0].estado === 'inactivo') {
+      aviso('Esa cuenta está inactiva.');
       return;
     }
     req.session.id_usuario = filas[0].id_usuario;
