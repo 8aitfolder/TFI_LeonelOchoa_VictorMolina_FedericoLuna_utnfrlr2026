@@ -4,7 +4,7 @@ menu.html es el inicio: cuota, horas de hoy, semana, rutinas, registro y convers
 Si falta la cuota del mes, al abrir el inicio aparece un aviso para pagarla y poder solicitar prácticas.
 El aviso se cierra con Cerrar o solo, a los 10 segundos.
 horarios.html muestra la grilla por día, pide turnos, pide la baja de un fijo
-y, el mismo día, una recuperación más tarde.
+y, el mismo día, una recuperación más tarde. Si el practicante todavía no tiene entrenador, queda el del horario elegido.
 rutina.html muestra la rutina asignada y lo anotado en la semana.
 
 Conversación en el inicio es el canal único (consulta y chat fusionados) con el entrenador u otra persona.

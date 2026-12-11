@@ -1514,8 +1514,9 @@ body.pagina-horarios .pedir-semana button {
   opacity: 0.45;
 }
 
-/* Aviso de cuota adeudada al abrir el inicio del practicante. */
-.aviso-cuota {
+/* Aviso de cuota adeudada al abrir el inicio del practicante, y aviso de alta. */
+.aviso-cuota,
+.aviso-alta {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -1526,7 +1527,8 @@ body.pagina-horarios .pedir-semana button {
   background: rgba(8, 8, 12, 0.62);
 }
 
-.aviso-cuota-caja {
+.aviso-cuota-caja,
+.aviso-alta-caja {
   width: min(22rem, 100%);
   padding: 1.3rem 1.2rem 1.1rem;
   border-radius: 18px;
@@ -1536,7 +1538,8 @@ body.pagina-horarios .pedir-semana button {
   box-shadow: 0 18px 40px var(--sombra);
 }
 
-.aviso-cuota-caja p {
+.aviso-cuota-caja p,
+.aviso-alta-caja p {
   margin: 0 0 1rem;
 }
 

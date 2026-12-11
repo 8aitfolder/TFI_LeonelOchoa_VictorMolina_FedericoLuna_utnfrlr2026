@@ -2,11 +2,12 @@
 const rutas = require('express').Router();
 const { mesDeHoy, periodoMes } = require('../comun/fechas');
 const { noSePudoGuardar, noSePudoLeer } = require('../comun/errores');
-const { datosDeCaja, guardarMovimiento, prepararMovimiento } = require('./servicio');
+const { datosDeCaja, guardarCuota, guardarMovimiento, prepararMovimiento } = require('./servicio');
 const { renderizarCaja } = require('./vista');
 
 const AVISOS = {
   guardado: 'Quedó guardado.',
+  cuota: 'Quedó guardado.',
   practicante: 'Elegí un practicante.',
   fecha: 'La fecha no es válida.',
   concepto: 'El concepto es obligatorio y llega hasta 160 caracteres.',
@@ -78,6 +79,16 @@ function registrarCaja(app) {
       noSePudoGuardar(res, error);
     }
   }
+
+  // Guarda el valor de la cuota del gimnasio.
+  app.post('/administrador/cuota', async (req, res) => {
+    try {
+      const aviso = await guardarCuota(req.body || {});
+      res.redirect(303, '/administrador/caja.html?aviso=' + encodeURIComponent(aviso) + '#cuota');
+    } catch (error) {
+      noSePudoGuardar(res, error);
+    }
+  });
 
   app.post('/administrador/caja', async (req, res) => {
     await recibirMovimiento(req, res);

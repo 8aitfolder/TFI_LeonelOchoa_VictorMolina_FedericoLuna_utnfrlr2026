@@ -33,12 +33,12 @@ CREATE TABLE ENTRENADOR (
     FOREIGN KEY (id_usuario) REFERENCES USUARIO (id_usuario)
 );
 
--- Un practicante es un usuario, a cargo de un entrenador.
+-- Un practicante es un usuario. El entrenador a cargo puede quedar vacío al inscribirse.
 -- cuota_al_dia queda en 1 cuando tiene un cobro mayor que 0 en el mes que se mira.
 CREATE TABLE PRACTICANTE (
   id_practicante INT NOT NULL AUTO_INCREMENT,
   id_usuario INT NOT NULL,
-  id_entrenador INT NOT NULL,
+  id_entrenador INT NULL,
   estado ENUM('activo', 'inactivo') NOT NULL,
   cuota_al_dia TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (id_practicante),
@@ -212,6 +212,13 @@ CREATE TABLE REGISTRO (
   PRIMARY KEY (id_registro),
   CONSTRAINT fk_registro_practicante
     FOREIGN KEY (id_practicante) REFERENCES PRACTICANTE (id_practicante)
+);
+
+-- Valor de la cuota del gimnasio. Hay una sola fila.
+CREATE TABLE CUOTA (
+  id_cuota INT NOT NULL,
+  valor DECIMAL(10, 2) NOT NULL,
+  PRIMARY KEY (id_cuota)
 );
 
 -- Cobro o pago. Lo registra un usuario administrador.

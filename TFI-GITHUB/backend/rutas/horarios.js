@@ -58,7 +58,7 @@ rutas.post('/practicante/horarios', async (req, res) => {
   try {
     await conexion.beginTransaction();
     const [practicantes] = await conexion.query(
-      'SELECT p.id_practicante, p.estado, EXISTS (' +
+      'SELECT p.id_practicante, p.estado, p.id_entrenador, EXISTS (' +
       'SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' AND m.monto > 0 ' +
       'AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
       'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) AS cuota ' +
@@ -96,7 +96,7 @@ rutas.post('/practicante/horarios', async (req, res) => {
 
     for (const idTurno of ids) {
       const [turnos] = await conexion.query(
-        'SELECT id_turno, dia, TIME_FORMAT(hora, \'%H:%i\') AS hora, cupo FROM TURNO WHERE id_turno = ? FOR UPDATE',
+        'SELECT id_turno, id_entrenador, dia, TIME_FORMAT(hora, \'%H:%i\') AS hora, cupo FROM TURNO WHERE id_turno = ? FOR UPDATE',
         [idTurno]
       );
       if (turnos.length === 0) {
@@ -135,6 +135,14 @@ rutas.post('/practicante/horarios', async (req, res) => {
         'INSERT INTO SOLICITUD (id_practicante, id_turno, estado) VALUES (?, ?, ?)',
         [practicante.id_practicante, idTurno, 'aceptada']
       );
+      // Si todavía no tiene entrenador, queda el del horario que acaba de elegir.
+      if (practicante.id_entrenador == null) {
+        await conexion.query(
+          'UPDATE PRACTICANTE SET id_entrenador = ? WHERE id_practicante = ? AND id_entrenador IS NULL',
+          [turnos[0].id_entrenador, practicante.id_practicante]
+        );
+        practicante.id_entrenador = turnos[0].id_entrenador;
+      }
       tomadas.add(clave);
       guardadas += 1;
     }

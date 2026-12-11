@@ -18,8 +18,8 @@ Cada persona entra con nombre o correo y contraseña. La sesión abre solo el me
 
 ### Administrador
 
-- Alta de administradores, entrenadores y practicantes
-- Caja: cobros (cuota) y pagos (egresos), con método efectivo, débito, crédito o billetera virtual; resultado del mes y lo que falta recaudar
+- Alta de administradores, entrenadores y practicantes. El practicante se crea sin entrenador. Al guardar, un aviso dice que el usuario quedó creado; se cierra con Cerrar o a los 5 segundos
+- Caja: valor de la cuota, cobros (cuota) y pagos (egresos), con método efectivo, débito, crédito o billetera virtual; resultado del mes y lo que falta recaudar
 - Fichas de practicantes, entrenadores y administradores; agenda de un entrenador. La baja deja la cuenta inactiva y se puede volver a activar
 - Tablero de inicio, con deudores sobre el total de practicantes, y conversación con el resto del personal y los practicantes
 
@@ -32,7 +32,7 @@ Cada persona entra con nombre o correo y contraseña. La sesión abre solo el me
 
 ### Practicante
 
-- Pedido de turnos, baja y recuperación de hora el mismo día (con ficha activa y cuota del mes). Si hay lugar, el turno queda aceptado
+- Pedido de turnos, baja y recuperación de hora el mismo día (con ficha activa y cuota del mes). Si hay lugar, el turno queda aceptado. Si todavía no tiene entrenador, queda el del horario elegido
 - Consulta de rutina asignada, marcas de series y repeticiones del día, y registro semanal
 - Inicio y conversación con su entorno. Si falta la cuota del mes, el inicio muestra un aviso para pagarla y poder solicitar prácticas; se cierra con Cerrar o a los 10 segundos
 
@@ -171,6 +171,10 @@ erDiagram
   PRACTICANTE ||--o{ REGISTRO : entrena
   USUARIO ||--o{ MOVIMIENTO : registra
   PRACTICANTE ||--o{ MOVIMIENTO : cuota
+  CUOTA {
+    int id_cuota PK
+    decimal valor
+  }
 
   USUARIO {
     int id_usuario PK
@@ -286,7 +290,7 @@ erDiagram
 | Tabla | Función |
 | --- | --- |
 | `USUARIO` | Persona que ingresa (rol administrador, entrenador o practicante; estado activo o inactivo) |
-| `ENTRENADOR` / `PRACTICANTE` | Extensión del usuario; el practicante tiene entrenador a cargo, estado de ficha y cuota |
+| `ENTRENADOR` / `PRACTICANTE` | Extensión del usuario; el practicante puede tener entrenador a cargo, estado de ficha y cuota |
 | `TURNO` / `SOLICITUD` | Agenda y pedidos (`pendiente`, `aceptada`, `rechazada`, `baja_pedida`) |
 | `EJERCICIO` / `RUTINA` / `RUTINA_EJERCICIO` / `ASIGNACION` | Catálogo, rutina con alimentación y descanso, ejercicios ordenados, misma rutina a varios practicantes |
 | `CONSULTA` | Filas históricas; el canal activo es `MENSAJE` |
@@ -294,6 +298,7 @@ erDiagram
 | `RECUPERACION` | Cambio de hora el mismo día |
 | `REGISTRO` | Ejercicios anotados al cerrar el día |
 | `MOVIMIENTO` | Cobro (con practicante) o pago (sin practicante); ambos con método (efectivo, débito, crédito o billetera virtual) |
+| `CUOTA` | Valor actual de la cuota del gimnasio |
 
 ---
 

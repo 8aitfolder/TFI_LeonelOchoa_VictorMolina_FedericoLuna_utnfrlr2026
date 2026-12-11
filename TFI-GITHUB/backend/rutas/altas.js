@@ -102,33 +102,21 @@ async function guardarAltaUnificada(req, res) {
     return;
   }
   const estado = String(req.body.estado || '');
-  const idEntrenador = Number(req.body.id_entrenador);
   if (estado !== 'activo' && estado !== 'inactivo') {
     res.redirect(303, destinoAlta('estado', rol));
     return;
   }
-  if (!Number.isInteger(idEntrenador) || idEntrenador <= 0) {
-    res.redirect(303, destinoAlta('entrenador', rol));
-    return;
-  }
   const conexion = await base.getConnection();
   try {
-    const [existe] = await conexion.query(
-      'SELECT id_entrenador FROM ENTRENADOR WHERE id_entrenador = ?',
-      [idEntrenador]
-    );
-    if (existe.length === 0) {
-      res.redirect(303, destinoAlta('sin_entrenador', rol));
-      return;
-    }
     await conexion.beginTransaction();
     const [resultado] = await conexion.query(
       'INSERT INTO USUARIO (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
       [nombre, correo, contrasena, 'practicante']
     );
+    // El entrenador queda vacío: se asigna cuando el practicante elige un horario.
     await conexion.query(
       'INSERT INTO PRACTICANTE (id_usuario, id_entrenador, estado) VALUES (?, ?, ?)',
-      [resultado.insertId, idEntrenador, estado]
+      [resultado.insertId, null, estado]
     );
     await conexion.commit();
     res.redirect(303, destinoAlta('guardado', rol));

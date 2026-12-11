@@ -105,15 +105,16 @@ async function altas(ctx) {
   const admin = await darAlta('administrador', 'AltaAdmin');
   const entrenador = await darAlta('entrenador', 'AltaProfe', {}, '/administrador/alta-entrenador');
   const { id_entrenador } = await unica(sql, 'SELECT id_entrenador FROM ENTRENADOR WHERE id_usuario=?', [entrenador.id_usuario]);
-  assert.ok((await a.html('/administrador/alta.html?rol=practicante')).includes(`value="${id_entrenador}">AltaProfe`));
+  assert.equal((await a.html('/administrador/alta.html?rol=practicante')).includes('id_entrenador'), false);
   const p = await darAlta('practicante', 'AltaAlumno', { id_entrenador, estado: 'activo' });
+  const sinProfe = await darAlta('practicante', 'AltaSinProfe', { estado: 'activo' });
+  const fichaSin = await unica(sql, 'SELECT id_entrenador, estado FROM PRACTICANTE WHERE id_usuario=?', [sinProfe.id_usuario]);
+  assert.deepEqual(fichaSin, { id_entrenador: null, estado: 'activo' });
+  assert.match(await a.html('/administrador/alta.html?aviso=guardado&rol=practicante'), /Usuario Creado Correctamente/);
   const ficha = () => unica(sql, 'SELECT id_practicante, id_entrenador, estado, cuota_al_dia FROM PRACTICANTE WHERE id_usuario=?', [p.id_usuario]);
   const inicial = await ficha();
-  assert.deepEqual(inicial, { id_practicante: inicial.id_practicante, id_entrenador, estado: 'activo', cuota_al_dia: 0 });
+  assert.deepEqual(inicial, { id_practicante: inicial.id_practicante, id_entrenador: null, estado: 'activo', cuota_al_dia: 0 });
   await a.redirige('/administrador/alta', p, '/administrador/alta.html?aviso=correo&rol=practicante');
-  await a.redirige('/administrador/alta', { ...p, correo: 'no.creado@prueba.invalid', id_entrenador: 999999 },
-    '/administrador/alta.html?aviso=sin_entrenador&rol=practicante');
-  assert.deepEqual(await sql('SELECT id_usuario FROM USUARIO WHERE correo=?', ['no.creado@prueba.invalid']), []);
   for (const [estado, aviso] of [['inactivo', 'baja'], ['activo', 'alta']]) {
     await a.redirige('/administrador/fichas/estado', { estado, id_practicante: inicial.id_practicante },
       '/administrador/fichas.html?ver=practicantes&aviso=' + aviso);
@@ -165,6 +166,13 @@ async function caja(ctx) {
     assert.ok(pagina.includes(`id="${id}"`) && pagina.includes(importe), `${id} del mes`);
   }
   assert.match(await a.html('/administrador/fichas.html'), /Alumno caja<\/p><p class="ficha-dato">activo · Cuota sí/);
+  await a.redirige('/administrador/cuota', { valor: '0' }, '/administrador/caja.html?aviso=monto#cuota');
+  assert.deepEqual(await sql('SELECT valor FROM CUOTA'), []);
+  await a.redirige('/administrador/cuota', { valor: '15000.50' }, '/administrador/caja.html?aviso=cuota#cuota');
+  assert.equal(Number((await unica(sql, 'SELECT valor FROM CUOTA WHERE id_cuota=1')).valor), 15000.5);
+  const conCuota = await a.html('/administrador/caja.html?mes=' + fecha.slice(0, 7));
+  assert.match(conCuota, /id="valor-cuota">\$\u00a015\.000,50/);
+  assert.match(conCuota, /id="monto-cobro"[^>]*value="15000.50"/);
 }
 
 test('Atlas: contratos HTTP y persistencia MySQL', async t => {

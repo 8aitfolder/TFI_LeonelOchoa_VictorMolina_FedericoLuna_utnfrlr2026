@@ -5,11 +5,19 @@ const paginas = require('../config/paginas');
 const path = require('path');
 const { diaDeHoy } = require('../comun/fechas');
 const { texto } = require('../comun/html');
-const { pesos } = require('../servicios/caja');
+const { pesos, leerValorCuota } = require('../servicios/caja');
 const { bloqueConversacion } = require('./chat');
 const { semanaEntrenada } = require('./registro');
 const { consejosRutina, datoRutina } = require('./rutinas');
 const { iconoEjercicio } = require('../comun/iconos');
+
+// Si debe el mes y hay un valor de cuota, ese es el monto. Si no, queda el último cobro.
+async function montoDebe(persona) {
+  if (persona.cuota_al_dia) return 0;
+  const valor = await leerValorCuota();
+  if (valor != null) return valor;
+  return persona.adeudado;
+}
 
 // Arma el inicio del practicante de la sesión.
 // No calcula calorías: la base no guarda el ejercicio hecho ni el gasto.
@@ -23,8 +31,8 @@ async function paginaMenuPracticante(req, res, aviso, chat) {
     'COALESCE((SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' ' +
     'ORDER BY m.fecha DESC, m.id_movimiento DESC LIMIT 1), 0) AS adeudado ' +
     'FROM PRACTICANTE p JOIN USUARIO up ON up.id_usuario = p.id_usuario ' +
-    'JOIN ENTRENADOR e ON e.id_entrenador = p.id_entrenador ' +
-    'JOIN USUARIO ue ON ue.id_usuario = e.id_usuario WHERE p.id_usuario = ?',
+    'LEFT JOIN ENTRENADOR e ON e.id_entrenador = p.id_entrenador ' +
+    'LEFT JOIN USUARIO ue ON ue.id_usuario = e.id_usuario WHERE p.id_usuario = ?',
     [req.session.id_usuario]
   );
   let contenido = '<h1>Inicio</h1><p>Esta sesión no tiene practicante.</p>';
@@ -103,22 +111,22 @@ async function paginaMenuPracticante(req, res, aviso, chat) {
       '/practicante/mensaje',
       '/practicante/mensaje/borrar',
       {
-        sugeridos: [{
+        sugeridos: persona[0].id_entrenador_usuario ? [{
           id_usuario: persona[0].id_entrenador_usuario,
           nombre: persona[0].entrenador
-        }],
+        }] : [],
         sesion: req.session
       }
     );
     contenido =
       '<h1>Inicio</h1>' +
       '<div class="cifras">' +
-      '<div class="cifra"><strong>' + pesos(persona[0].cuota_al_dia ? 0 : persona[0].adeudado) + '</strong><span>Debe</span></div>' +
+      '<div class="cifra"><strong>' + pesos(await montoDebe(persona[0])) + '</strong><span>Debe</span></div>' +
       '<div class="cifra"><strong>' + hoy.length + '</strong><span>clases hoy</span></div>' +
       '<div class="cifra"><strong>' + turnos.length + '</strong><span>turnos aceptados</span></div>' +
       '<div class="cifra"><strong>' + ejercicios.length + '</strong><span>ejercicios de la rutina</span></div>' +
       '</div>' +
-      '<p>Entrenador: ' + texto(persona[0].entrenador) + '.</p>' +
+      '<p>Entrenador: ' + texto(persona[0].entrenador || 'Sin asignar') + '.</p>' +
       '<p id="aviso">' + texto(aviso) + '</p>' +
       '<h2>Hoy</h2>' +
       '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Entrenador</th></tr></thead><tbody id="lista-horarios-hoy">' + filasHoy + '</tbody></table>' +

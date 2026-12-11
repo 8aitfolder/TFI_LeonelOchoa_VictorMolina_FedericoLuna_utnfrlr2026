@@ -28,7 +28,7 @@
   <main>
     <h1>Alta de practicante</h1>
 
-    <!-- Crea el usuario practicante, lo asigna a un entrenador y guarda activo o inactivo. -->
+    <!-- Crea el usuario practicante y guarda activo o inactivo. -->
     <form method="post" action="/administrador/alta-practicante">
       <p>
         <label for="nombre">Nombre</label>
@@ -41,12 +41,6 @@
       <p>
         <label for="contrasena">Contraseña</label>
         <input id="contrasena" name="contrasena" type="password" maxlength="80" required>
-      </p>
-      <p>
-        <label for="id_entrenador">Entrenador</label>
-        <select id="id_entrenador" name="id_entrenador" required>
-          <option value="">Elegir entrenador</option>
-        </select>
       </p>
       <p>
         <label for="estado">Estado</label>

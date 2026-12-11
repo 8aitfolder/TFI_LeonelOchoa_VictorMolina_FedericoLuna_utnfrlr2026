@@ -1,6 +1,6 @@
 // Agenda, pedido, cupo, baja, recuperación y soltado por ficha.
 const assert = require('node:assert/strict');
-const { persona, unica, conCuota, administrador } = require('./datos');
+const { persona, unica, conCuota, administrador, ingresar } = require('./datos');
 const dias = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 
 async function agenda(ctx) {
@@ -25,6 +25,31 @@ async function agenda(ctx) {
   await conCuota(ctx, segundo);
   await pedir(p, 'solicitado');
   await pedir(p, 'duplicado');
+  // El practicante sin entrenador queda a cargo del entrenador del horario elegido.
+  const { insertId: idUsuarioSin } = await sql(
+    'INSERT INTO USUARIO (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
+    ['Alumno sin cargo', 'alumno.sin.cargo@prueba.invalid', 'clave-de-prueba', 'practicante']
+  );
+  const { insertId: idSin } = await sql(
+    "INSERT INTO PRACTICANTE (id_usuario, id_entrenador, estado) VALUES (?, NULL, 'activo')",
+    [idUsuarioSin]
+  );
+  const sinCargo = {
+    id: idSin,
+    id_usuario: idUsuarioSin,
+    nombre: 'Alumno sin cargo',
+    correo: 'alumno.sin.cargo@prueba.invalid',
+    clave: 'clave-de-prueba',
+    rol: 'practicante'
+  };
+  sinCargo.sesion = await ingresar(ctx, sinCargo);
+  await conCuota(ctx, sinCargo);
+  await sql("INSERT INTO TURNO (id_entrenador, dia, hora, cupo, tipo) VALUES (?, ?, '16:00', 2, 'libre')", [e.id, dia]);
+  const turnoLibre = await unica(sql, 'SELECT id_turno FROM TURNO WHERE id_entrenador=? AND dia=? AND TIME_FORMAT(hora, "%H:%i")=?', [e.id, dia, '16:00']);
+  await sinCargo.sesion.redirige('/practicante/horarios', { id_turno: turnoLibre.id_turno, dia }, horarios + '&aviso=solicitado');
+  assert.equal((await unica(sql, 'SELECT id_entrenador FROM PRACTICANTE WHERE id_practicante=?', [idSin])).id_entrenador, e.id);
+  await sql('DELETE FROM SOLICITUD WHERE id_practicante=?', [idSin]);
+  await sql('DELETE FROM TURNO WHERE id_turno=?', [turnoLibre.id_turno]);
   await pedir(segundo, 'sin_lugar');
   const solicitud = alumno => unica(sql, 'SELECT id_solicitud,estado FROM SOLICITUD WHERE id_practicante=? AND id_turno=?', [alumno.id, fijo]);
   const { id_solicitud, estado } = await solicitud(p);

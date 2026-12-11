@@ -52,7 +52,7 @@ config/         entorno, pool de MySQL, claves de ingreso, perfiles de Leonel y 
 comun/          fechas, texto HTML, errores HTTP, entrenador, horas e iconos
 middleware/     acceso por rol, reglas del día y encabezado con el nombre
 ejercicios/     módulo: rutas, servicio, consultas y vista
-caja/           módulo: cobro, pago y mes, mismo patrón que ejercicios
+caja/           módulo: valor de la cuota, cobro, pago y mes, mismo patrón que ejercicios
 servicios/      mantenimiento diario y baja de turnos
 rutas/          formularios que todavía no pasaron a un módulo propio
 vistas/         HTML de esas pantallas
@@ -66,7 +66,7 @@ Comportamiento (resumen)
 El ingreso acepta nombre o correo, más la contraseña. La sesión guarda
 id_usuario, rol y nombre. Salir cierra la sesión.
 
-Administrador: altas, caja (cobro y pago con método; pago sin practicante), fichas,
+Administrador: altas, caja (valor de la cuota, cobro y pago con método; pago sin practicante), fichas,
 inicio con falta recaudar, cobros, pagos y resultado del mes (montos con $).
 
 Entrenador: ejercicios propios, rutinas (también con la lista común),

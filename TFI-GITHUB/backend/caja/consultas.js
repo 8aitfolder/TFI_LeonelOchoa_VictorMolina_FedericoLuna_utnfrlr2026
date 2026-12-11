@@ -24,8 +24,31 @@ async function totalesDelPeriodo(inicio, fin) {
   };
 }
 
+// Lee el valor de la cuota. Si todavía no se cargó, devuelve nulo.
+async function leerValorCuota() {
+  const [filas] = await base.query('SELECT valor FROM CUOTA WHERE id_cuota = 1');
+  if (filas.length === 0) return null;
+  return Number(filas[0].valor);
+}
+
+// Guarda el valor de la cuota del gimnasio.
+async function guardarValorCuota(valor) {
+  await base.query(
+    'INSERT INTO CUOTA (id_cuota, valor) VALUES (1, ?) ON DUPLICATE KEY UPDATE valor = ?',
+    [valor, valor]
+  );
+}
+
 // Suma la última cuota cobrada de cada practicante activo: monto esperado del mes.
+// Si hay un valor de cuota cargado, el esperado es ese valor por cada practicante activo.
 async function montoEsperadoActivos() {
+  const valor = await leerValorCuota();
+  if (valor != null) {
+    const [filas] = await base.query(
+      'SELECT COUNT(*) AS n FROM PRACTICANTE WHERE estado = \'activo\''
+    );
+    return Number(filas[0].n) * valor;
+  }
   const [filas] = await base.query(
     'SELECT COALESCE(SUM((' +
     'SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
@@ -35,8 +58,21 @@ async function montoEsperadoActivos() {
   return Number(filas[0].esperado);
 }
 
-// Suma la última cuota de quienes aún no tienen cobro en el período [inicio, fin).
+// Suma lo que falta de quienes aún no tienen cobro en el período [inicio, fin).
+// Si hay un valor de cuota cargado, cada deudor suma ese valor.
 async function montoPendienteCuota(inicio, fin) {
+  const valor = await leerValorCuota();
+  if (valor != null) {
+    const [filas] = await base.query(
+      'SELECT COUNT(*) AS n FROM PRACTICANTE p WHERE p.estado = \'activo\' ' +
+      'AND NOT EXISTS (' +
+      'SELECT 1 FROM MOVIMIENTO c WHERE c.id_practicante = p.id_practicante ' +
+      'AND c.tipo = \'cobro\' AND c.monto > 0 AND c.fecha >= ? AND c.fecha < ?' +
+      ')',
+      [inicio, fin]
+    );
+    return Number(filas[0].n) * valor;
+  }
   const [filas] = await base.query(
     'SELECT COALESCE(SUM((' +
     'SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
@@ -97,8 +133,10 @@ async function insertarCobro({ idUsuario, idPracticante, fecha, concepto, monto,
 
 module.exports = {
   existePracticante,
+  guardarValorCuota,
   insertarCobro,
   insertarPago,
+  leerValorCuota,
   listarPracticantes,
   montoEsperadoActivos,
   montoPendienteCuota,

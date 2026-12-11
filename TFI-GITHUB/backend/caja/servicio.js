@@ -1,8 +1,10 @@
 // Reglas de la caja: validación de monto y fecha, y armado del alta de cobro o pago.
 const {
   existePracticante,
+  guardarValorCuota,
   insertarCobro,
   insertarPago,
+  leerValorCuota,
   listarPracticantes,
   montoEsperadoActivos,
   montoPendienteCuota,
@@ -46,13 +48,22 @@ async function datosDeCaja(mesPedido, mesDeHoy, periodoMes) {
   const practicantes = await listarPracticantes();
   const pedido = mesPedido || mesDeHoy();
   const periodo = periodoMes(pedido);
+  const valorCuota = await leerValorCuota();
   if (!periodo) {
-    return { practicantes, periodo: null, totales: null, esperado: null, pendiente: null };
+    return { practicantes, periodo: null, totales: null, esperado: null, pendiente: null, valorCuota };
   }
   const totales = await totalesDelPeriodo(periodo.inicio, periodo.fin);
   const esperado = await montoEsperadoActivos();
   const pendiente = await montoPendienteCuota(periodo.inicio, periodo.fin);
-  return { practicantes, periodo, totales, esperado, pendiente };
+  return { practicantes, periodo, totales, esperado, pendiente, valorCuota };
+}
+
+// Valida el valor de la cuota y lo guarda.
+async function guardarCuota(cuerpo) {
+  const valor = Number(cuerpo.valor);
+  if (!montoValido(valor)) return 'monto';
+  await guardarValorCuota(Math.round(valor * 100) / 100);
+  return 'cuota';
 }
 
 // Valida el cuerpo y deja listo el alta. Sin tocar la base todavía.
@@ -97,7 +108,9 @@ async function guardarMovimiento(preparado) {
 module.exports = {
   datosDeCaja,
   fechaValida,
+  guardarCuota,
   guardarMovimiento,
+  leerValorCuota,
   metodosDePago,
   montoEsperadoActivos,
   montoPendienteCuota,

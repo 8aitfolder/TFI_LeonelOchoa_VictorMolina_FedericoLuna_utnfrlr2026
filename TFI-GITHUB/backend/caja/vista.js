@@ -6,7 +6,7 @@ const { texto } = require('../comun/html');
 const { pesos } = require('./servicio');
 
 // Llena practicantes, mes, totales y aviso. No consulta la base.
-function renderizarCaja({ practicantes, periodo, totales, esperado, pendiente, aviso }) {
+function renderizarCaja({ practicantes, periodo, totales, esperado, pendiente, aviso, valorCuota }) {
   let opciones = '';
   for (const fila of practicantes) {
     opciones += '<option value="' + fila.id_practicante + '">' + texto(fila.nombre) + '</option>';
@@ -39,6 +39,22 @@ function renderizarCaja({ practicantes, periodo, totales, esperado, pendiente, a
     );
   }
 
+  const valorTexto = valorCuota == null ? 'Todavía no hay un valor.' : pesos(valorCuota);
+  pagina = pagina.replace(
+    '<span id="valor-cuota"></span>',
+    '<span id="valor-cuota">' + texto(valorTexto) + '</span>'
+  );
+  if (valorCuota != null) {
+    const valorCampo = Number(valorCuota).toFixed(2);
+    pagina = pagina.replace(
+      '<input id="valor-cuota-campo" name="valor" type="number" min="0.01" max="99999999.99" step="0.01" required>',
+      '<input id="valor-cuota-campo" name="valor" type="number" min="0.01" max="99999999.99" step="0.01" value="' + valorCampo + '" required>'
+    );
+    pagina = pagina.replace(
+      '<input id="monto-cobro" name="monto" type="number" min="0.01" max="99999999.99" step="0.01" required>',
+      '<input id="monto-cobro" name="monto" type="number" min="0.01" max="99999999.99" step="0.01" value="' + valorCampo + '" required>'
+    );
+  }
   pagina = pagina.replace(
     '<span id="esperado"></span>',
     '<span id="esperado" class="monto-pendiente">' + texto(pendienteTexto) + '</span>'
