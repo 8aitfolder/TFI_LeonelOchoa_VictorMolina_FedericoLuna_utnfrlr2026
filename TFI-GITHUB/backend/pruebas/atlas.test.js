@@ -45,7 +45,7 @@ async function sesiones(ctx) {
     const pagina = await quien.sesion.html(ruta);
     assert.ok(pagina.includes(': ' + quien.nombre + '</p>'));
     assert.match(pagina, /<section id="chat"/);
-    assert.equal(pagina.split('/js/atlas-tablas.js').length - 1, 1);
+    assert.equal(pagina.split('/js/compartido/tablas.js').length - 1, 1);
     for (const otro of personas.filter(x => x !== quien)) {
       await quien.sesion.redirige(`/${otro.rol}/menu.html`, undefined, ruta, 302);
       await quien.sesion.redirige(`/${otro.rol}/mensaje`, { texto: 'Sin permiso', id_usuario: otro.id_usuario }, ruta, 302);

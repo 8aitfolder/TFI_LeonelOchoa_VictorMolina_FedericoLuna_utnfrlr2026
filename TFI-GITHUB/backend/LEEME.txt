@@ -47,19 +47,29 @@ de referencia para comparar.
 Carpetas
 --------
 server.js       arranca el puerto
-app.js          monta sesión, control de rol, rutas y archivos estáticos
+app.js          monta sesión, control de rol, módulos y archivos estáticos
 config/         entorno, pool de MySQL, claves de ingreso, perfiles de Leonel y ruta al frontend
 comun/          fechas, texto HTML, errores HTTP, entrenador, horas e iconos
 middleware/     acceso por rol, reglas del día y encabezado con el nombre
-ejercicios/     módulo: rutas, servicio, consultas y vista
-caja/           módulo: valor de la cuota, cobro, pago y mes, mismo patrón que ejercicios
-servicios/      mantenimiento diario y baja de turnos
-rutas/          formularios que todavía no pasaron a un módulo propio
-vistas/         HTML de esas pantallas
+sesion/         ingreso y salida
+inicios/        menú de cada rol
+altas/          alta de administrador, entrenador y practicante
+ejercicios/     ejercicios del entrenador
+caja/           valor de la cuota, cobro, pago y mes
+asignaciones/   unir o sacar rutina de un practicante
+agenda/         horas del entrenador
+fichas/         fichas del administrador
+rutinas/        armado y lectura de rutinas
+horarios/       pedidos y recuperación del practicante
+solicitudes/    pedidos del entrenador
+chat/           mensajes entre usuarios
+servicios/      mantenimiento diario; reexporta la baja de turnos de agenda
+vistas/         helpers de HTML compartidos (clases del día, registro semanal)
 sql/            scripts de MySQL
 pruebas/        contratos HTTP y MySQL
 
-El detalle de capas y nombres de archivo está en ARQUITECTURA.txt.
+Cada módulo de pantalla sigue el mismo orden: rutas.js, servicio.js,
+consultas.js y vista.js. El detalle está en ARQUITECTURA.txt.
 
 Comportamiento (resumen)
 ------------------------

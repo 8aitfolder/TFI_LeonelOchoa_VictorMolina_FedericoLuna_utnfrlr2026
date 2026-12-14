@@ -131,9 +131,11 @@ Usa un esquema MySQL temporal; no toca la base de trabajo.
 Navegador  →  Express (server.js → app.js)  →  MySQL (base atlas)
                  │
                  ├─ middleware (rol, reglas del día, encabezado)
-                 ├─ módulos (ejercicios/, caja/): rutas → servicio → consultas → vista
-                 ├─ rutas/ y vistas/ (resto de funciones)
-                 └─ frontend/ (HTML, CSS, JS)
+                 ├─ módulos por función (sesion, inicios, altas, ejercicios, caja,
+                 │  asignaciones, agenda, fichas, rutinas, horarios, solicitudes, chat):
+                 │  rutas → servicio → consultas → vista
+                 ├─ comun/, config/, servicios/mantenimiento.js, sql/
+                 └─ frontend/ (HTML, CSS, JS por compartido / rol)
 ```
 
 - Puerto **3000**

@@ -19,7 +19,7 @@ GET /salir — Cualquier rol o sin sesión; sin tablas. Destruye la sesión y
 
 Recursos no registrados individualmente: GET /ingreso.html y GET /<archivo>
   sirven los archivos existentes bajo frontend, sin SQL propio (por ejemplo
-  /css/atlas.css, /js/atlas-tema.js, /js/atlas-ingreso.js, /js/atlas-tablas.js,
+  /css/atlas.css, /js/compartido/tema.js, /js/compartido/ingreso.js, /js/compartido/tablas.js,
   /fonts/plus-jakarta-sans.woff2 e /img/ejercicios/*.png). También se sirven los
   .txt públicos existentes. Los GET explícitos de las pantallas de rol tienen
   prioridad sobre su plantilla estática. Un archivo inexistente no tiene una
@@ -36,7 +36,7 @@ Para el rol correcto se ejecuta primero la regla diaria descrita al final.
 Los formularios son urlencoded. Una redirección de formulario indicada abajo
 es 303, salvo el ingreso. Un aviso en HTML no equivale a una redirección.
 En HTML dinámico el encabezado del rol lleva el nombre de la sesión escapado;
-si falta, se incorpora atlas-tablas.js antes de </body>. Un error de la regla
+si falta, se incorpora compartido/tablas.js antes de </body>. Un error de la regla
 diaria corta el pedido con 500 y «No se pudo leer la base.».
 
 Inicios de rol y lectura de la conversación

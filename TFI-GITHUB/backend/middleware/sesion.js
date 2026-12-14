@@ -66,8 +66,8 @@ function prepararRespuesta(req, res, next) {
   res.send = (cuerpo) => {
     if (typeof cuerpo === 'string') {
       cuerpo = cuerpo.replace(marca, puesto);
-      if (cuerpo.includes('</body>') && !cuerpo.includes('/js/atlas-tablas.js')) {
-        cuerpo = cuerpo.replace('</body>', '<script src="/js/atlas-tablas.js"></script></body>');
+      if (cuerpo.includes('</body>') && !cuerpo.includes('/js/compartido/tablas.js')) {
+        cuerpo = cuerpo.replace('</body>', '<script src="/js/compartido/tablas.js"></script></body>');
       }
     }
     return enviar(cuerpo);

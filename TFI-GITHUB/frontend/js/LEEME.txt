@@ -4,3 +4,12 @@ Acá van las acciones de la página que no tocan la base: tema de color,
 listas de a diez, tablas, elección por botones o tarjetas, marcas del
 entrenamiento del día y detalles del ingreso.
 Lo que lee o escribe MySQL no va en esta carpeta. Eso lo hace el backend.
+
+Carpetas
+--------
+compartido/       tema, tablas/listas e ingreso (todas las pantallas)
+administrador/    aviso de alta creada
+practicante/      aviso de cuota y marcas del entrenamiento del día
+
+Cada archivo dice la acción de esa pantalla. Las rutas públicas quedan
+bajo /js/... (por ejemplo /js/compartido/tema.js).

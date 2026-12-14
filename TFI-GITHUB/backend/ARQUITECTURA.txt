@@ -20,7 +20,7 @@ middleware/   Quién puede entrar a cada carpeta de rol, reglas del día y
 
 Módulos con el mismo patrón de archivos
 ---------------------------------------
-ejercicios/ y caja/ siguen el mismo orden:
+Cada función del gimnasio vive en su carpeta con este orden:
 
   rutas.js       Direcciones HTTP. No llevan SQL.
   servicio.js    Validaciones y reglas. No arma HTML ni habla con Express.
@@ -29,11 +29,19 @@ ejercicios/ y caja/ siguen el mismo orden:
 
 Las direcciones del navegador no cambian al partir un módulo.
 
-El resto de funciones todavía está en rutas/ y vistas/. Al sacar otra
-parte, se copia el mismo patrón y se deja de usar el archivo viejo de esa
-función.
+Módulos: sesion/, inicios/, altas/, ejercicios/, caja/, asignaciones/,
+agenda/, fichas/, rutinas/, horarios/, solicitudes/ y chat/.
 
-servicios/        Mantenimiento diario y baja de turnos de la agenda.
+En algunos módulos la lectura de pantalla todavía arma el HTML y consulta
+juntas en vista.js o en archivos de inicio del mismo módulo; las escrituras
+y las reglas de los formularios ya están en consultas.js y servicio.js.
+comun/, middleware/, config/, servicios/mantenimiento.js y sql/ quedan
+como capas transversales.
+
+servicios/        Mantenimiento diario; agenda/consultas reexporta la baja
+                  de turnos para fichas.
+vistas/           Helpers compartidos de HTML (clases del día, registro
+                  semanal) usados por más de un módulo.
 sql/              Script único crear_tablas.sql y scripts históricos.
 pruebas/          Contratos HTTP y MySQL sobre un esquema temporal.
 
