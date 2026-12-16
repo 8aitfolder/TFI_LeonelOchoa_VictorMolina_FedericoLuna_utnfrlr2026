@@ -46,39 +46,120 @@ Cada persona entra con nombre o correo y contraseña. La sesión abre solo el me
 
 ## Requisitos
 
-| Componente | Notas |
-| --- | --- |
-| Node.js | Compatible con el `package.json` del backend |
-| MySQL 8 | Permiso para crear bases y tablas |
-| Cliente SQL (opcional) | Para ejecutar el script de instalación |
+| Componente | Uso en Atlas | Referencia |
+| --- | --- | --- |
+| Git | Clonar el repositorio | [git-scm.com](https://git-scm.com/) |
+| Node.js (incluye npm) | Ejecutar el servidor y las dependencias | [nodejs.org](https://nodejs.org/) |
+| MySQL 8 | Base de datos `atlas` | [dev.mysql.com/downloads](https://dev.mysql.com/downloads/mysql/) |
+| Navegador | Abrir las pantallas en `http://localhost:3000` | Chrome, Edge, Firefox u otro actual |
+| Cliente SQL (opcional) | Ejecutar `crear_tablas.sql` | [DBeaver](https://dbeaver.io/), MySQL Workbench u otro |
 
-Dependencias del servidor (`TFI-GITHUB/backend/package.json`): `express`, `express-session`, `mysql2`.
+Dependencias del servidor (`TFI-GITHUB/backend/package.json`): [Express](https://expressjs.com/), [express-session](https://www.npmjs.com/package/express-session), [mysql2](https://www.npmjs.com/package/mysql2). En el navegador: HTML, CSS y JavaScript ([MDN](https://developer.mozilla.org/es/docs/Web)).
+
+### Instalación de herramientas por consola
+
+Comprobar que la consola reconoce cada herramienta:
+
+```bash
+git --version
+node --version
+npm --version
+mysql --version
+```
+
+#### Windows (PowerShell o CMD)
+
+Con [winget](https://learn.microsoft.com/windows/package-manager/winget/) (incluido en Windows 10/11 actualizado):
+
+```powershell
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Oracle.MySQL -e
+```
+
+Alternativa con [Chocolatey](https://chocolatey.org/) (si ya está instalado):
+
+```powershell
+choco install git nodejs-lts mysql
+```
+
+Tras instalar, cerrar y volver a abrir la consola. MySQL puede pedir configurar la contraseña del usuario `root` en el instalador gráfico.
+
+#### Linux (Debian / Ubuntu)
+
+```bash
+sudo apt update
+sudo apt install -y git
+# Node.js LTS (repositorio NodeSource o paquete de la distro):
+# ver https://nodejs.org/en/download o:
+sudo apt install -y nodejs npm
+sudo apt install -y mysql-server
+sudo systemctl start mysql
+```
+
+#### macOS (Homebrew)
+
+```bash
+brew install git
+brew install node
+brew install mysql
+brew services start mysql
+```
+
+Documentación oficial de instalación: [Git](https://git-scm.com/book/es/v2/Getting-Started-Installing-Git), [Node.js](https://nodejs.org/es/download), [MySQL](https://dev.mysql.com/doc/refman/8.0/en/installing.html).
 
 ---
 
-## Instalación
+## Instalación de Atlas
 
-### 1. Base de datos
+### 1. Clonar el repositorio
 
-En un cliente MySQL, ejecutar una sola vez (instalación nueva):
+```bash
+git clone https://github.com/8aitfolder/TFI_LeonelOchoa_VictorMolina_FedericoLuna_utnfrlr2026.git
+cd TFI_LeonelOchoa_VictorMolina_FedericoLuna_utnfrlr2026
+```
+
+El código de la aplicación está en `TFI-GITHUB/`.
+
+### 2. Base de datos
+
+Con MySQL en marcha, ejecutar una sola vez el instalador (instalación nueva):
 
 `TFI-GITHUB/backend/sql/crear_tablas.sql`
 
-Crea la base `atlas`, las tablas y el primer administrador. El correo y la contraseña iniciales están solo en ese script.
+Ejemplo por consola (ajustar usuario y ruta):
+
+```bash
+mysql -u root -p < TFI-GITHUB/backend/sql/crear_tablas.sql
+```
+
+En Windows, si `mysql` está en el PATH:
+
+```powershell
+mysql -u root -p < TFI-GITHUB\backend\sql\crear_tablas.sql
+```
+
+También puede abrirse el archivo en DBeaver o MySQL Workbench y ejecutarlo completo.
+
+Crea la base `atlas`, las tablas y el primer administrador. El correo y la contraseña iniciales constan solo en ese script.
 
 En una base ya cargada no se vuelve a ejecutar ese archivo. Migraciones puntuales: `TFI-GITHUB/backend/sql/LEEME.txt`.
 
-### 2. Servidor
+### 3. Variables de entorno
 
 ```bash
 cd TFI-GITHUB/backend
-npm install
-npm start
 ```
 
-Abrir `http://localhost:3000` (la raíz muestra el ingreso).
+Copiar la plantilla y completar los valores locales:
 
-### 3. Variables de entorno
+```bash
+# Linux / macOS
+cp .env.example .env
+
+# Windows PowerShell
+Copy-Item .env.example .env
+```
 
 | Variable | Significado | Valor si no se define |
 | --- | --- | --- |
@@ -99,7 +180,7 @@ Abrir `http://localhost:3000` (la raíz muestra el ingreso).
 
 Plantilla: `TFI-GITHUB/backend/.env.example`. El archivo `.env` real no se publica. Al arrancar, `server.js` lee ese archivo, aplica las claves de esas cuentas y deja creados leonel_admin, leonel_entrenador y leonel_practicante.
 
-Ejemplo en Windows PowerShell:
+Ejemplo en Windows PowerShell sin editar `.env`:
 
 ```powershell
 cd TFI-GITHUB\backend
@@ -107,7 +188,20 @@ $env:MYSQL_PASSWORD = "tu_contraseña"
 npm start
 ```
 
-### 4. Datos de demostración (opcional)
+### 4. Dependencias y arranque del servidor
+
+Desde `TFI-GITHUB/backend`:
+
+```bash
+npm install
+npm start
+```
+
+`npm install` descarga Express, express-session y mysql2 según `package.json` (registro [npmjs.com](https://www.npmjs.com/)).
+
+Abrir `http://localhost:3000` (la raíz muestra el ingreso).
+
+### 5. Datos de demostración (opcional)
 
 ```bash
 node cargar-datos-demo.js
@@ -115,13 +209,34 @@ node cargar-datos-demo.js
 
 Deja dos administradores, dos entrenadores, dos practicantes con entrenador y un practicante de entrenamiento libre, con turnos de la semana, rutinas, pagos y conversaciones de prueba. Las claves quedan en las variables de entorno.
 
-### 5. Pruebas (opcional)
+### 6. Pruebas (opcional)
 
 ```bash
 npm test
 ```
 
 Usa un esquema MySQL temporal; no toca la base de trabajo.
+
+---
+
+## Referencias de tecnologías
+
+Registro de enlaces oficiales usados por el stack y la documentación del proyecto:
+
+| Tecnología | Enlace |
+| --- | --- |
+| Git | https://git-scm.com/ |
+| Node.js | https://nodejs.org/ |
+| npm | https://docs.npmjs.com/ |
+| Express | https://expressjs.com/ |
+| express-session | https://www.npmjs.com/package/express-session |
+| mysql2 | https://www.npmjs.com/package/mysql2 |
+| MySQL | https://dev.mysql.com/doc/ |
+| JavaScript (MDN) | https://developer.mozilla.org/es/docs/Web/JavaScript |
+| HTML (MDN) | https://developer.mozilla.org/es/docs/Web/HTML |
+| CSS (MDN) | https://developer.mozilla.org/es/docs/Web/CSS |
+| DBeaver (cliente SQL opcional) | https://dbeaver.io/ |
+| Repositorio del proyecto | https://github.com/8aitfolder/TFI_LeonelOchoa_VictorMolina_FedericoLuna_utnfrlr2026 |
 
 ---
 
